@@ -13,9 +13,7 @@ Your agent reads this file first. Keep it short and current.
 
 ## The reference file
 
-This is a prototype I built myself on claude.ai before I started this repo. I moved it here so the coding agent can port it into a real app that runs outside claude.ai.
-
-`reference/rootwork-claude-ai-version.html` is the original Rootwork, built as a claude.ai artifact. **It is the source for features, prompts, grading rules and design.** Port from it; don't reinvent. Leave it unedited.
+`reference/rootwork-claude-ai-version.html` is the original Rootwork, built as a claude.ai artifact. This is a prototype I built myself before I started this repo. I moved it here so the coding agent can port it into a real app that runs outside claude.ai. **It is the source for features, prompts, grading rules and design.** Port from it; don't reinvent. Leave it unedited.
 
 It only runs on claude.ai because of two runtime calls (see the `// boot` section, around line 2795):
 
@@ -48,7 +46,7 @@ Model settings:
 
 **Code decides what happens with checker results.** If the checker flags a problem, code regenerates that item once. If it still fails, code marks it for human review and doesn't show it to the learner. Never let the checker silently rewrite content. Log every checker verdict so I can count how often it catches something.
 
-**Cost tracking.** The backend records the model, tokens and cost for every call, so I can report the cost of one full run: skill map, both pre-test rounds, one lesson set, and grading.
+**Cost tracking.** The backend records the model, tokens and cost for every call, so I can report the cost of one full run: skill map, both pre-test rounds, one lesson set, grading, and the post-test.
 
 ## Code vs. the LLM
 
