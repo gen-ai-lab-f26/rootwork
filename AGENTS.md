@@ -13,6 +13,8 @@ Your agent reads this file first. Keep it short and current.
 
 ## The reference file
 
+This is a prototype I built myself on claude.ai before I started this repo. I moved it here so the coding agent can port it into a real app that runs outside claude.ai.
+
 `reference/rootwork-claude-ai-version.html` is the original Rootwork, built as a claude.ai artifact. **It is the source for features, prompts, grading rules and design.** Port from it; don't reinvent. Leave it unedited.
 
 It only runs on claude.ai because of two runtime calls (see the `// boot` section, around line 2795):
@@ -73,6 +75,11 @@ In scope:
 4. Teach only the missing skills (lesson, assignment, quiz): `upNext`, `genModule`, `submitModuleSet`
 5. Grade, update mastery per skill, pick the next skill, plus the review flag above
 6. A plain view of each skill's mastery
+7. Post-test: after the learner finishes, a final test covers every skill in the map, using the round 1 pre-test prompt to generate a parallel version with new questions on the same skills. Generate it once per topic, run it through the checker, and save it. Every learner on that topic gets the same post-test. It must also work on its own, so someone who studied with a plain AI chat (the baseline group) can take the identical test without using the rest of Rootwork. Code scores it the same way as the pre-test, and the gain is post-test score minus round 1 pre-test score per learner. For an evaluation topic:
+   - **Shared skill map:** generate one skill map, check it and save it. Every learner on that topic uses it, including the baseline group. Personal maps stay as they are for any other topic.
+   - **Shared round 1:** generate round 1 once, check it and save it, so everyone takes the identical pre-test. The post-test is a parallel version with different questions on the same skills.
+   - **Gain uses round 1 only:** round 2 still runs for Rootwork learners to find their gaps, but it isn't counted in the gain.
+   - **Baseline pre-test:** baseline learners take round 1 on its own before they study, the same way they take the post-test.
 
 Out of scope until after the demo. Don't build these unless asked:
 the roots/knowledge-map scene (`genRootMap`, `sceneSvg`, `classifyCourses`), the SVG skill tree, spaced-review quizzes (`genReview`), the practice pool, "Try a similar question" follow-ups, lesson Q&A (`askLesson`), lesson flagging (`flagLesson`), `rewriteLesson`, learner-requested rechecks, the profile page, celebrations, activity stream and grade book. Keep the `step`/`nextReview` fields that `applyScores` writes so review can be added later.
