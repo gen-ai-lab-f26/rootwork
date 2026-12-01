@@ -8,7 +8,7 @@ Your agent reads this file first. Keep it short and current.
 - **Claim to test:** Rootwork beats a plain AI chat on pre-test to post-test gain for the same kind of learner.
 - **Who it's for:** [Target user to be decided. See `INTENT.md` §1 once it's filled in. Until then, prompts use the reference default "An adult self-learner".]
 - **Team:** solo Gen AI Lab final project. Demo on **December 8**.
-- **Stack:** [To be decided before any app code is written. Constraint: the OpenRouter API key must stay on a server, so the browser page talks to a small backend and never calls a model directly.]
+- **Stack:** The front end is the reference page ported almost word for word to `web/index.html`: one plain HTML file, no framework, no build step. `web/backend.js` stands in for the claude.ai runtime (`db` and `sample`) and talks only to our server. The backend is Node 22 + TypeScript run with `tsx`: Express serves `web/` and a small JSON API on the same port (`server/`). Storage is SQLite through Node's built-in `node:sqlite`, keyed by a per-browser learner id and keeping the reference's document paths. Tests use `node:test`. The OpenRouter key is read only by the server. With `MOCK_MODELS=true`, `/api/ask` answers with sample replies from `server/mock/` instead of calling a model.
 - **Product Page:** `docs/index.md`, plain Markdown that GitHub Pages turns into my public page. Fill it only with facts from `INTENT.md` and `TEST_LOG.md`, and leave a [bracket] where I don't have an answer yet.
 
 ## The reference file
@@ -84,9 +84,9 @@ the roots/knowledge-map scene (`genRootMap`, `sceneSvg`, `classifyCourses`), the
 
 ## Commands
 
-- **Install:** `[Fill in once the stack is chosen]`
-- **Run:** `[Fill in once the stack is chosen]`
-- **Check:** `[Fill in once the stack is chosen. It should at least test the mastery math and upNext against hand-worked cases.]`
+- **Install:** `npm install` (needs Node 22.13 or newer)
+- **Run:** `cp .env.example .env` once, then `npm run dev` and open http://localhost:3000. `.env.example` turns on mock mode, so no key is needed yet.
+- **Check:** `npm run check` runs the TypeScript type check and the tests in `test/` (storage, mock reply shapes against `Q_SCHEMA`, and the API, including that the key never reaches a response). The mastery-math and `upNext` tests against hand-worked cases come next, once that logic moves out of `web/index.html` into a module the tests can import.
 
 ## Rules
 

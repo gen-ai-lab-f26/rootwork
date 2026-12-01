@@ -1,0 +1,26 @@
+{
+  "name": "rootwork",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pre-test-first learning tool: find the missing skills, teach only those.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "tsx watch --disable-warning=ExperimentalWarning server/main.ts",
+    "start": "tsx --disable-warning=ExperimentalWarning server/main.ts",
+    "test": "tsx --disable-warning=ExperimentalWarning --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}

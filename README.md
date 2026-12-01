@@ -62,4 +62,13 @@ Pull before you start (`git pull`), commit when something works, and push when y
 
 ## Running it
 
-[Ask your agent to write the exact install and run commands here and in `AGENTS.md`.]
+You need Node 22.13 or newer.
+
+```bash
+npm install
+cp .env.example .env   # once; mock mode is on, so no API key is needed yet
+npm run dev            # then open http://localhost:3000
+npm run check          # type check and tests
+```
+
+In mock mode, every class gets the same sample course on the time value of money, and a banner on the page says so. Classes are saved in `data/rootwork.db`, which stays off GitHub.
