@@ -31,7 +31,7 @@ const line = (label: string, t: Totals) =>
 
 if (!rows.length) { console.log(only ? `No calls logged for ${only}.` : "The usage log is empty."); process.exit(0); }
 
-const ORDER = ["map", "pretest1", "pretest2", "grade", "module", "quiz", "recheck", "other"];
+const ORDER = ["map", "pretest1", "pretest2", "grade", "grade2", "module", "quiz", "recheck", "other"];
 for (const r of rows) {
   const title = r.course.startsWith("c") ? titleOf(r.course) : null;
   console.log(`\n${title ? `${title} (${r.course})` : r.course}`);

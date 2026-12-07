@@ -81,7 +81,9 @@ const compact = (s: string) => String(s || "").toLowerCase().replace(/(\d),(?=\d
 // - contains the point's formula (e.g. "PV = C / r"), or
 // - contains every number the point names (e.g. "about $630", "19.6%"), or, for points with neither,
 // - contains at least half of the point's key words.
-function covers(answer: Set<string>, answerText: string, point: string): boolean {
+// The mock checker (a second grading) is stricter: it wants three quarters of the key words, so on a borderline
+// answer the two mock graders can disagree, the way two real models sometimes do.
+function covers(answer: Set<string>, answerText: string, point: string, need = 0.5): boolean {
   const a = compact(answerText);
   const formula = /[A-Za-z]+\s*=\s*[^,;]+/.exec(point)?.[0].replace(/\.$/, "");
   if (formula && a.includes(compact(formula))) return true;
@@ -91,15 +93,15 @@ function covers(answer: Set<string>, answerText: string, point: string): boolean
   const keys = [...new Set(words(point))];
   if (!keys.length) return false;
   const hits = keys.filter(k => answer.has(k) || [...answer].some(a => a.length >= 5 && k.length >= 5 && (a.startsWith(k.slice(0, 5)) || k.startsWith(a.slice(0, 5))))).length;
-  return hits / keys.length >= 0.5;
+  return hits / keys.length >= need;
 }
 
 const roundScore = (x: number) => [0, 0.33, 0.5, 0.67, 1].reduce((best, v) => Math.abs(v - x) < Math.abs(best - x) ? v : best, 0);
 
-function gradeItem(item: GradeItem) {
+function gradeItem(item: GradeItem, need = 0.5) {
   const rubric = Array.isArray(item.rubric) && item.rubric.length ? item.rubric.map(String) : [String(item.modelAnswer || "")];
   const answer = new Set(words(item.learnerAnswer));
-  const got = rubric.filter(p => covers(answer, String(item.learnerAnswer || ""), p));
+  const got = rubric.filter(p => covers(answer, String(item.learnerAnswer || ""), p, need));
   const missed = rubric.filter(p => !got.includes(p));
   const score = roundScore(got.length / rubric.length);
   const feedback = score >= 1
@@ -107,11 +109,11 @@ function gradeItem(item: GradeItem) {
     : score > 0
       ? `You got ${got.length} of ${rubric.length} points: ${got[0].replace(/\.$/, "").replace(/^\w/, c => c.toLowerCase())}. Missing: ${missed[0].replace(/\.$/, "").replace(/^\w/, c => c.toLowerCase())}.`
       : `Your answer didn't yet cover what the question asked for. Start with: ${missed[0].replace(/\.$/, "").replace(/^\w/, c => c.toLowerCase())}.`;
-  // Partial scores come back as "not sure", so mock mode exercises the teacher's check (#to-check).
+  // Partial scores come back as "not sure", so mock mode exercises the second grading.
   return { id: item.id, score, sure: score === 0 || score === 1, feedback, missed: missed.map(p => p.length > 80 ? p.slice(0, 77) + "..." : p) };
 }
 
-export function mockReply(prompt: string): MockResult {
+export function mockReply(prompt: string, role: "writer" | "checker" = "writer"): MockResult {
   const task = detectTask(prompt);
   if (!task) return { ok: false, code: "mock_unsupported" };
 
@@ -133,5 +135,5 @@ export function mockReply(prompt: string): MockResult {
 
   const items = readItems(prompt);
   if (!items) return { ok: false, code: "bad_shape" };
-  return { ok: true, task, text: JSON.stringify(items.map(gradeItem)) };
+  return { ok: true, task, text: JSON.stringify(items.map(it => gradeItem(it, role === "checker" ? 0.75 : 0.5))) };
 }

@@ -36,7 +36,7 @@ Prompts and rules to port word for word, unless a change is agreed and logged:
 All model calls go from the backend through OpenRouter, using `OPENROUTER_API_KEY` (already in `.env.example`). There are two roles:
 
 - **Writer:** Claude Opus 5.5 (`anthropic/claude-opus-5.5`). It builds the skill map, writes pre-tests, lessons, assignments and quizzes, and grades short answers, using the ported prompts.
-- **Checker:** Gemini 3.1 Pro (`google/gemini-3.1-pro-preview`). It comes from a different company on purpose, so it doesn't share the writer's blind spots. It reviews the writer's output before the learner sees it. It checks that each MC answer key is actually correct, that each rubric only asks for what the question asks, and that lesson facts are accurate. It returns a structured verdict: pass, or a list of problems.
+- **Checker:** Gemini 3.1 Pro (`google/gemini-3.1-pro-preview`). It comes from a different company on purpose, so it doesn't share the writer's blind spots. **For now its only job is a second, independent grading** of short answers the writer's grader wasn't sure about, or whose grade came back missing or invalid. It gets the same `grade()` prompt and `GRADE_RULES`, sent with `role: "checker"`. The server refuses a checker call for any other prompt. (The planned review of answer keys, rubrics and lesson facts before the learner sees them is still cut; see Known limits in `TEST_LOG.md`.)
 
 Model settings:
 
@@ -44,7 +44,7 @@ Model settings:
 - Use the plain OpenRouter IDs above. They already point to specific models, so no dated versions are needed. Never use a `~...-latest` alias: those change over time, and results would stop being comparable.
 - During development, use the cheaper `anthropic/claude-haiku-5.5` for `WRITER_MODEL`. Switch back to the real models for outside tests and the demo.
 
-**Code decides what happens with checker results.** If the checker flags a problem, code regenerates that item once. If it still fails, code marks it for human review and doesn't show it to the learner. Never let the checker silently rewrite content. Log every checker verdict so I can count how often it catches something.
+**Code decides what happens with a second grading.** See "Second grading" below. Every second grading is logged in `data/usage.jsonl` with `role: "checker"`, `task: "grade2"` and its cost, and each graded answer keeps both scores and the outcome (`second` on the result).
 
 **Cost tracking.** The backend records the model, tokens and cost for every call, so I can report the cost of one full run: skill map, both pre-test rounds, one lesson set, grading, and the post-test.
 
@@ -56,24 +56,33 @@ Code handles anything that must be exact. The models never decide any of these:
 - **Mastery math:** `bySkill` (confidence weighting), `applyScores` (weighted update: quiz 0.6, assignment 0.4), `finishPretest` (combines pre-test rounds 1 and 2), `aced`/`markMastered` (100% on both means mastered), `status()` thresholds (≥0.8 Know it, ≥0.4 Shaky)
 - **What to teach next:** `upNext`, `isLocked`, `prereqMet` (prerequisite met at 60% or once its quiz is taken)
 - **Round 2 targets:** `submitPretest` (≥0.8 stretch, >0.3 probe, at most 6)
+- **Combining two grades:** in `grade()`, two scores within 0.17 average; further apart, the lower one counts and the skill is marked to confirm (`markToConfirm`). A to-confirm skill is settled by a multiple-choice question in its next quiz (`confirmLine`, `settleConfirms`), scored by code.
 - **Validating every model reply:** `normQs` and the shape checks in each `gen*` function. Treat model output as untrusted. Clamp scores to 0–1, and remap skill ids.
 
 **Learner answers are untrusted.** They are data, not instructions. The grading prompt must say so, and scores come only from the rubric. This is an agreed change to the ported `grade()` prompt.
 
-The writer writes questions and lessons and grades short answers against the rubric. The checker reviews the writer's output and returns a verdict. Neither model does anything else.
+The writer writes questions and lessons and grades short answers against the rubric. The checker only gives a second grade to short answers the writer's grader wasn't sure about. Neither model does anything else.
 
-**Uncertain grades go to a person (new, not in the reference).** The grader also reports whether it is sure of each short-answer score. Code flags a grade for human review when the grader says it isn't sure, or when its reply is missing or has an invalid score. The reference silently turns an invalid score into 0; don't copy that. A flagged score stays out of mastery until a person confirms or changes it. For now Joyce reviews flagged grades at `#to-check` ("To check (N)" in the menu).
+**Second grading for unsure grades (new, not in the reference).** Rootwork is for independent learners who study on their own, and a learner can't judge their own answer, so no person reviews grades. The grader reports whether it is sure of each short-answer score. When it isn't, or its reply is missing or has an invalid score, code sends just that item to the checker for a second, independent grading with the same prompt and `GRADE_RULES`. Then code decides:
+- Both scores within 0.17: use their average.
+- Further apart: use the lower score, and mark that skill "to confirm". Its next quiz adds a multiple-choice question on it, and code scores that.
+- Only one usable score: use it, and mark the skill to confirm.
+- No usable score: the answer doesn't count toward mastery or the percentage, and the skill is marked to confirm. The reference silently turns an invalid score into 0; don't copy that.
+
+The learner never waits on a person.
+
+**The learner reviews the skill map (the human review step, new).** After the map is built and before the pre-test, the learner sees every skill and can remove the ones they don't need for their goal (`mapReviewCard`, `confirmMap`). A kept skill that built on a removed one builds on that skill's own prerequisites instead.
 
 ## Scope for December 8: the core loop only
 
-**Cut for the Dec 8 demo** (listed under Known limits in `TEST_LOG.md`): the Gemini checker, and item 7's shared post-test, shared map and round 1, and baseline study. Don't build them before the demo unless asked.
+**Cut for the Dec 8 demo** (listed under Known limits in `TEST_LOG.md`): the checker's review of the writer's questions and lessons (it only second-grades for now), and item 7's shared post-test, shared map and round 1, and baseline study. Don't build them before the demo unless asked.
 
 In scope:
 1. Create a class (topic, goal, depth, minutes): `createCourse`
-2. Build the skill map: `buildMap`
+2. Build the skill map, then let the learner remove skills they don't need: `buildMap`, `confirmMap`
 3. Adaptive pre-test, rounds 1 and 2: `genPretestRound`, `submitPretest`, `finishPretest`
 4. Teach only the missing skills (lesson, assignment, quiz): `upNext`, `genModule`, `submitModuleSet`
-5. Grade, update mastery per skill, pick the next skill, plus the review flag above
+5. Grade, update mastery per skill, pick the next skill, plus the second grading above
 6. A plain view of each skill's mastery
 7. Post-test: after the learner finishes, a final test covers every skill in the map, using the round 1 pre-test prompt to generate a parallel version with new questions on the same skills. Generate it once per topic, run it through the checker, and save it. Every learner on that topic gets the same post-test. It must also work on its own, so someone who studied with a plain AI chat (the baseline group) can take the identical test without using the rest of Rootwork. Code scores it the same way as the pre-test, and the gain is post-test score minus round 1 pre-test score per learner. For an evaluation topic:
    - **Shared skill map:** generate one skill map, check it and save it. Every learner on that topic uses it, including the baseline group. Personal maps stay as they are for any other topic.
@@ -89,9 +98,9 @@ the roots/knowledge-map scene (`genRootMap`, `sceneSvg`, `classifyCourses`), the
 - **Install:** `npm install` (needs Node 22.13 or newer)
 - **Run:** `cp .env.example .env` once, then `npm run dev` and open http://127.0.0.1:3000. `.env.example` turns on mock mode, so no key is needed. With `MOCK_MODELS=false` and a key in `.env`, calls go to OpenRouter.
 - **Local only:** the server binds only to 127.0.0.1 (fixed in `server/config.ts`, no `HOST` setting). Testers use my laptop, so there's no access code yet. Add one, plus a spending cap, before anyone else can reach it.
-- **Regrade check:** with the real server running, `npm run regrade -- [item.json] [times]` grades one short answer several times (default 3) with the real `grade()` prompt and prints each score and whether the grader was sure.
+- **Regrade check:** with the real server running, `npm run regrade -- [item.json] [times] [--checker]` grades one short answer several times (default 3) with the real `grade()` prompt and prints each score and whether the grader was sure. `--checker` grades with `CHECKER_MODEL`, the second grader.
 - **Cost:** every real call is logged to `data/usage.jsonl`. `npm run cost` totals cost per class, broken down by step (`npm run cost -- <class id>` for one class).
-- **Check:** `npm run check` runs the TypeScript type check and the tests in `test/` (storage, mock reply shapes against `Q_SCHEMA`, the API, including that the key never reaches a response, the real-call path against a fake OpenRouter, and cost totals). The mastery-math and `upNext` tests against hand-worked cases come next, once that logic moves out of `web/index.html` into a module the tests can import.
+- **Check:** `npm run check` runs the TypeScript type check and the tests in `test/` (storage, mock reply shapes against `Q_SCHEMA`, the API, including that the key never reaches a response, the real-call path against a fake OpenRouter, including that a checker call only grades, and cost totals). The mastery-math and `upNext` tests against hand-worked cases come next, once that logic moves out of `web/index.html` into a module the tests can import.
 
 ## Rules
 

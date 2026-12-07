@@ -11,7 +11,7 @@ import { createApp } from "../server/app.ts";
 import { loadConfig } from "../server/config.ts";
 import { Store } from "../server/store.ts";
 import { parseLines } from "../server/usage.ts";
-import { round1Prompt } from "./prompts.ts";
+import { gradePrompt, round1Prompt } from "./prompts.ts";
 
 const KEY = "sk-or-v1-real-looking-key-that-must-never-leak";
 const LEARNER = "44444444-4444-4444-8444-444444444444";
@@ -38,7 +38,7 @@ describe("real model calls through OpenRouter", () => {
     const fakeUrl = await listen(fake);
     dir = mkdtempSync(join(tmpdir(), "rootwork-test-"));
     logPath = join(dir, "usage.jsonl");
-    const cfg = { ...loadConfig({ MOCK_MODELS: "false", OPENROUTER_API_KEY: KEY, WRITER_MODEL: "anthropic/claude-haiku-5.5" }), openRouterUrl: fakeUrl + "/api/v1/chat/completions", usageLogPath: logPath };
+    const cfg = { ...loadConfig({ MOCK_MODELS: "false", OPENROUTER_API_KEY: KEY, WRITER_MODEL: "anthropic/claude-haiku-5.5", CHECKER_MODEL: "google/gemini-3.1-pro-preview" }), openRouterUrl: fakeUrl + "/api/v1/chat/completions", usageLogPath: logPath };
     store = new Store(":memory:");
     app = createApp(cfg, store).listen(0, "127.0.0.1");
     await new Promise(r => app.once("listening", r));
@@ -108,5 +108,38 @@ describe("real model calls through OpenRouter", () => {
     const r = await ask({ prompt: round1Prompt(), json: true });
     assert.deepEqual(await r.json(), { error: { code: "invalid_json" } });
     assert.ok(existsSync(logPath));
+  });
+
+  test("a second grading goes to the checker model and is logged as grade2 with its cost", async () => {
+    reply = { status: 200, body: { id: "gen-789", choices: [{ message: { content: '[{"id":"q1","score":0.5,"sure":true,"feedback":"ok","missed":[]}]' }, finish_reason: "stop" }], usage: { prompt_tokens: 900, completion_tokens: 60, cost: 0.0031 } } };
+    const prompt = gradePrompt([{ id: "q1", question: "Q?", rubric: ["A point"], modelAnswer: "A", learnerAnswer: "Some answer" }]);
+    const r = await ask({ prompt, json: true, course: COURSE, role: "checker" });
+    assert.equal(r.status, 200);
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].body.model, "google/gemini-3.1-pro-preview");
+    assert.equal(seen[0].body.messages[0].content, prompt, "the same grading prompt as the first grader");
+    const [l] = parseLines(readFileSync(logPath, "utf8"));
+    assert.equal(l.model, "google/gemini-3.1-pro-preview");
+    assert.equal(l.role, "checker");
+    assert.equal(l.task, "grade2");
+    assert.equal(l.cost, 0.0031);
+    assert.equal(l.course, COURSE);
+  });
+
+  test("the checker only grades: any other prompt is refused before a call is made", async () => {
+    const r = await ask({ prompt: round1Prompt(), json: true, role: "checker" });
+    assert.equal(r.status, 400);
+    assert.deepEqual(await r.json(), { error: { code: "invalid_argument" } });
+    assert.equal(seen.length, 0);
+    assert.ok(!existsSync(logPath));
+  });
+
+  test("without a role, a grading prompt goes to the writer and is logged as grade", async () => {
+    reply = { status: 200, body: { choices: [{ message: { content: "[]" } }], usage: { cost: 0.001 } } };
+    await ask({ prompt: gradePrompt([{ id: "q1", question: "Q?", rubric: ["A point"], modelAnswer: "A", learnerAnswer: "x" }]), json: true });
+    assert.equal(seen[0].body.model, "anthropic/claude-haiku-5.5");
+    const [l] = parseLines(readFileSync(logPath, "utf8"));
+    assert.equal(l.role, "writer");
+    assert.equal(l.task, "grade");
   });
 });

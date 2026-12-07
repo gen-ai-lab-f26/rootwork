@@ -25,31 +25,55 @@ Log as you go. A check you ran beats a check you planned. Never invent a result,
 
 | Tester (role, not name) | Date | What they tried | Where they got stuck | What we changed |
 | --- | --- | --- | --- | --- |
-| | | | | |
+| Tester 1: a friend, [role], remote over Zoom using my laptop. Version 7e7e3b4 (after the demo UX changes). | Dec 7 | Created a class ("fast"), clicked through every page to see everything, read the pre-test intro, took the pre-test, read the first lesson and did its classwork. Said the lesson was "cool to read" and seemed accurate, and liked seeing the classwork marked done. | (1) Round 2 disappeared after he submitted round 1 and only came back after I confirmed a grade on the to-check page. He didn't know why. (2) Asked what "Waiting for a teacher's check" meant, and said the to-check link shouldn't be in his side menu. (3) Left to do something else while the lesson was writing and asked me to tell him when it was done. (4) Wondered how much the confidence buttons matter, and whether he could pick "I don't know this yet" and still write an answer. (5) Small UI issues: an arrow misaligned next to Classwork, the skill tree looks clickable when it isn't, no back button in a lesson, the top bar doesn't show which lesson he's in. (6) Ideas: a collapsible side menu, class settings to edit the goal or delete the class, a score that stays visible while scrolling, generating the pre-test with the class, and choosing which skills to learn instead of following a set path. | (1–2) No more waiting on a person: an unsure grade now gets a second grading from a different model, and the to-check page is gone (section 4). The learner now reviews the skill map instead. (3) The tab title says "✓ Lesson ready · Rootwork" when a lesson finishes in the background. (4) A tip on every question: "Not sure? Pick Guessing and answer anyway." (5) Fixed the arrow, made the tree stop looking clickable, added a back button in lessons, and the top bar now shows the class and lesson. (6) Listed under Next steps. |
 | | | | | |
 | | | | | |
 
 ## 4. One real failure, and the fix
 
-- **What broke:**
-- **How we found it:**
-- **What we changed:**
+- **What broke:** For Tester 1 (Dec 7), the pre-test seemed to stop after round 1. The grader wasn't sure about one of his short answers, so the old rule held that grade for my check. Round 2 and Finish stayed hidden until I confirmed it on the to-check page. He didn't know why round 2 had disappeared, asked what "Waiting for a teacher's check" meant, and said the to-check link didn't belong in his menu. The wording wasn't the only problem; the design was wrong. Rootwork is for people learning on their own, so there's nobody to wait for. A learner can't fairly check their own grade either, since they can't judge their own answer.
+- **How we found it:** I watched Tester 1 use Rootwork on my laptop over Zoom, without coaching (section 3). The only way past it was for me to confirm the grade myself.
+- **What we changed:** When the grader isn't sure of a short-answer score, or its reply is missing or invalid, Rootwork now sends just that answer to a second grader, Gemini 3.1 Pro, from a different company. It uses the same grading prompt and rules, and code decides what counts:
+  - If the two scores are within 0.17, their average counts.
+  - If they're further apart, the lower score counts and the skill is marked "To confirm". The next quiz then includes a multiple-choice question on that skill, which code scores.
+  - If only one grader gives a usable score, that one counts and the skill is marked "To confirm".
+  - If neither does, the answer doesn't count at all, rather than silently becoming a 0.
+
+  The learner never waits for a person, and the to-check page and the waiting step are gone. Every second grading is logged with its cost. The human review moved to a place where the learner *can* judge: after the skill map is built and before the pre-test, they see every skill and remove any they don't need for their goal. The details are in the Step 4 build log.
 - **How we checked the fix:**
+  - **Automated checks:** `npm run check` passed all 39 tests.
+  - **Mock click-through (scripted answers, not a tester):** a second grading ran on 2 unsure answers, and round 2 showed up right away. Graders at 50% and 50% gave the average. Graders at 50% and 0% gave the lower score and marked the skill "To confirm". A multiple-choice question on that skill in the next quiz cleared the mark. I list the 43 checks in the Step 4 build log.
+  - **One real call:** a second grading through Gemini worked. It scored the bird migration answer from check 3 at 1 and said it was sure. It cost $0.0371 and took 40 seconds.
+
+  I haven't had a new tester try the pre-test since the change, so whether it now feels smooth to a learner is still untested.
 
 ## 5. Known limits
 
 *What it still can't do, or does badly. Say it before someone else finds it.*
 
-- **No second-model checker (cut for Dec 8).** The plan was for Gemini 3.1 Pro to check every answer key, rubric and lesson before a learner sees it. I cut it to make the demo. Right now nothing checks the writer's questions and lessons before they're shown, so a wrong answer key would reach the learner.
+- **The second model only second-grades (its review of questions and lessons is cut for Dec 8).** The plan was for Gemini 3.1 Pro to check every answer key, rubric and lesson before a learner sees it. For now it only gives a second grade to short answers the first grader wasn't sure about. Nothing checks the writer's questions and lessons before they're shown, so a wrong answer key would reach the learner.
+- **A second grading adds wait time.** It runs right after the first grading, before the results show. In my one real call, Gemini took 40 seconds and $0.0371 for one answer.
+- **Two graders agreeing doesn't prove the grade is right.** Agreement only means two models from different companies read the rubric the same way. When they disagree, the lower score counts until a multiple-choice question confirms the skill, so a learner can be marked down for a while.
+- **"To confirm" depends on the writer.** The next quiz's prompt asks for a multiple-choice question on each to-confirm skill. If the writer leaves it out, code notices, and the skill stays to confirm for the following quiz. The review quiz and "Try a similar question" don't ask for one.
 - **No shared post-test or baseline study (cut for Dec 8).** There's no fixed post-test per topic, no shared skill map or round 1, and no way for a plain-AI-chat group to take the same test. So I can't measure pre-test to post-test gain yet, and my core claim is still untested.
 - **Runs only on my laptop.** The server listens only on 127.0.0.1, so testers use my laptop. There's no access code and no spending cap in the app, so it must stay local until I add one.
-- **The "Grades to check" page has no lock.** Anyone at my laptop could open `#to-check` and set a score. It only shows up in the menu when something is waiting.
-- **A held pre-test answer pauses the pre-test.** Round 2 and Finish wait until I've checked it, so a tester can get stuck if I'm not there.
+- **Removing skills can't be undone once the pre-test starts.** The removed skills are saved on the class (`removedSkills`), but there's no way to add them back yet.
+- **Older classes keep their held answers.** Answers that were held for a check before this change, and never confirmed, now count as "Not counted". They stay out of mastery and aren't regraded.
 - **Some out-of-scope buttons still show inside a class**: Ask about this lesson, flagging a lesson, "Try a similar question" and "Recheck this grade". They work and they call the model, which adds cost outside the core loop. I only hid the Practice, Roots and About me menu items; their pages still open if you type the address.
-- **Lessons don't work in mock mode.** Mock mode only covers the skill map, the pre-test and grading.
+- **Lessons don't work in mock mode.** Mock mode only covers the skill map, the pre-test and grading, including the second grading. To check lessons, my click-throughs stub the model's reply in the browser.
 - **Classes live in one browser.** Each browser gets a random learner id, so a tester who switches devices starts over.
 
-## 6. Build log
+## 6. Next steps
+
+Ideas from Tester 1 (section 3) that I haven't built:
+
+- **Choosing your own path.** He wanted to pick which skills to learn, not follow a set order. The skill map review is a first step, since you can drop skills, but you can't reorder them or jump ahead.
+- **Class settings.** A place to edit the goal or delete the class. Delete already exists at the bottom of the Overview, but he didn't find it, so it belongs with the settings.
+- **A collapsible side menu.** That would give more room to read. Focus mode hides the menu on lessons, but nowhere else.
+- **A floating score.** He wanted a score that stays visible while scrolling through graded questions.
+- **Writing the pre-test along with the class.** Round 1 is already written in the background while the intro is read, but the skill map review now sits between the two.
+
+## 7. Build log
 
 ### Step 1, Nov 30: the ported front end runs on my own backend, in mock mode
 
@@ -149,3 +173,71 @@ The page redraws itself with `innerHTML`, so a plain CSS fade would replay every
 - With reduced motion on, the root still animated. The branch rules set the animation again and beat the reduced-motion rule, so I fixed the selector.
 - Finish is clicked at the bottom of a long page, and the page stayed scrolled down, so the reveal played out of sight. A smooth scroll took about a second, which was too slow for the reveal, so Finish now jumps straight to the top.
 - Before each branch of the root started growing, its rounded end showed as a stray dot. Each branch now stays invisible until it grows.
+
+### Step 4, Dec 7: a second grader instead of a person, the learner reviews the skill map, and Tester 1's fixes
+
+This step is driven by Tester 1 (section 3), and his main problem is in section 4.
+
+**Second grading** (`web/index.html`, `server/`)
+- `grade()` grades as before. Short answers it isn't sure of, or whose reply is missing or invalid, go to `CHECKER_MODEL` with the same `grade()` prompt and `GRADE_RULES`. Only those answers go, sent as one call with `role: "checker"`.
+- Code combines the two grades: within 0.17, the average; further apart, the lower one, marked `confirm`; one usable score, that one, marked `confirm`; none, `ungraded`, which is left out of mastery and the percentage. Both scores and the outcome are kept on the answer (`second`), and each answer shows a one-line note saying what happened.
+- If the second call fails, the first grade counts, marked `confirm`, and the learner sees no error.
+- A to-confirm skill shows a "To confirm" pill in the results, the skill list and the skill detail.
+- When a quiz is turned in, any to-confirm skill with a multiple-choice question in it is settled (`confirmed` is saved), and that question moves mastery through the usual `applyScores`.
+- **Server:** `/api/ask` takes `role: "checker"` only for a grading prompt and refuses it for anything else. It uses `CHECKER_MODEL`, and the call is logged with `role: "checker"` and `task: "grade2"` and its cost. `npm run cost` lists `grade2` as its own step. `npm run regrade -- … --checker` grades with the checker.
+- **Removed:** the to-check page and route, its menu link, the "Waiting for a teacher's check" label, the held-answer note, and the pause before round 2 and Finish.
+- **Mock mode:** the mock checker is stricter than the mock writer (a rubric point needs ¾ of its key words instead of ½), so both outcomes show up.
+
+**Prompt changes (agreed in the request):**
+1. The `grade()` reply instructions no longer end with "A teacher checks every score marked false before it counts." The rest, including `"sure"`, is unchanged.
+2. The quiz instructions in `genModule` and `newQuiz` add, when a skill is to confirm: `plus 1 multiple-choice ("mc") question for each of these skills, to confirm an earlier grade (set skillId to that skill): …`. `newQuiz` asks for 5 + that many questions.
+
+**The learner reviews the skill map.** After the map is built, the pre-test page first shows every skill, grouped by unit. Each skill has its summary and "Needed for: …" when other skills build on it, plus a Remove/Undo toggle. "Keep N skills and start the pre-test" saves the class without the removed skills:
+- A kept skill that built on a removed one now builds on that skill's own prerequisites.
+- Empty units are dropped.
+- The removed skills are saved in `removedSkills`, and an activity line is written.
+
+It then goes straight to the pre-test intro. Classes that already started the pre-test skip this. No prompt changed: round 1 already writes one question per skill in the class.
+
+**Lesson-ready alert.** When a lesson finishes writing while the tab is in the background, the tab title becomes "✓ Lesson ready · Rootwork". When you come back to the tab, the title goes back to normal and a short message says the lesson is ready. If the tab is in view, the message shows right away.
+
+**Polish:**
+- The back arrows ("Classwork" on the pre-test, "Stream" on the review) now line up with their text.
+- Skill tree nodes no longer have a pointer cursor, hover glow, tab stop or click action. The detail card shows the up-next skill, and the List view has every skill.
+- Lessons have a "Classwork" back link that stays in focus mode.
+- The top bar shows class / lesson, or class / Pre-test.
+- Every question has a tip: "Not sure? Pick Guessing and answer anyway." The pre-test intro has it too.
+- No "teacher" wording is left in the app, tests or scripts. Tester 1's quote of the old label stays in section 3.
+
+**Automated checks** (`npm run check`, Dec 7): the TypeScript check passed, and all 39 tests passed with 0 failures. The new tests check that:
+- a checker call goes to `CHECKER_MODEL` with the same prompt and is logged as `checker`/`grade2` with its cost
+- the checker is refused, with no call made, for a non-grading prompt
+- a grading prompt without a role still goes to the writer
+- the mock checker scores a borderline answer lower than the mock writer
+- the role passes through the API in mock mode
+
+**Mock click-through** (Dec 7, a script driving headless Chrome in mock mode; scripted answers, not a tester). All 43 checks passed, with no browser errors. It covered:
+- **Map review:**
+  - Step 1 on the Overview is "Check your skill map", and all 8 skills are listed.
+  - "Present value of a lump sum" says it's needed for Annuities, Perpetuities and Net present value.
+  - I removed it and Perpetuities, and Undo worked.
+  - The class kept 6 skills, Annuities now builds on Future value, and Net present value on Future value and Annuities. Round 1 had 6 questions.
+- **Second grading:**
+  - "Getting a second grade on 2 answers" showed while it ran.
+  - One answer got 50% from the first grader and 0% from the stricter checker. The lower score (0%) counted, and its skill was marked "To confirm".
+  - The other got 50% and 50%, and their average counted, with nothing to confirm.
+  - Round 1 scored 75%, as worked out by hand ((4 + 0 + 0.5) / 6), and round 2 was there right away.
+  - The results, the skill list and the skill detail showed "To confirm". `#to-check` opens nothing, and there's no To check link.
+- **Lesson, with the model's reply stubbed in the browser (mock mode can't write lessons):**
+  - The lesson prompt asked for the confirming multiple-choice question.
+  - With the tab hidden, the title read "✓ Lesson ready · Rootwork" and no message showed. Coming back restored the title and showed "Your lesson "Stub lesson" is ready."
+  - A second lesson written with the tab in view showed the message at once.
+  - Answering the quiz's multiple-choice questions on the to-confirm skill cleared the mark, and its mastery went from 0 to 0.6 by the usual 0.6 quiz weight. In this run the to-confirm skill was also the lesson's own skill, so the case where the confirming question is on a different skill wasn't exercised.
+- **Polish:**
+  - The back arrow's center was within 0.06 px of its text's center.
+  - Tree nodes report a default cursor and no button role.
+  - The top bar showed the class and lesson name, and the lesson's back link stayed in focus mode.
+  - The tip showed on each question.
+  - The page text never contained "teacher".
+
+**One real call** (Dec 7, `npm run regrade -- scripts/regrade/bird-migration-p1q2.json 1 --checker`): Gemini 3.1 Pro (`google/gemini-3.1-pro-preview`) graded the check 3 answer at 1 and said it was sure. It used 748 tokens in and 2,963 out, cost $0.0371, and took 40 seconds. The usage log line read `role: "checker"`, `task: "grade2"`. Opus had given the same answer 1, 1, 1 in check 3, and 0.67 once in class.

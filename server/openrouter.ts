@@ -40,7 +40,8 @@ function codeFor(status: number, message: string): string {
   return "unavailable";
 }
 
-export async function callWriter(cfg: Config, prompt: string, signal?: AbortSignal): Promise<CallResult> {
+// model is cfg.writerModel, or cfg.checkerModel for a second grading (see server/ask.ts).
+export async function callModel(cfg: Config, model: string, prompt: string, signal?: AbortSignal): Promise<CallResult> {
   if (!cfg.openRouterKey) return { ok: false, code: "not_configured", usage: null };
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   let res: Response;
@@ -50,7 +51,7 @@ export async function callWriter(cfg: Config, prompt: string, signal?: AbortSign
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.openRouterKey}`, "X-Title": "Rootwork" },
       body: JSON.stringify({
-        model: cfg.writerModel,
+        model,
         messages: [{ role: "user", content: prompt }],
         max_tokens: MAX_TOKENS,
         usage: { include: true } // ask OpenRouter to put tokens and cost in the reply

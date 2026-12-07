@@ -4,7 +4,7 @@ import { after, before, describe, test } from "node:test";
 import { createApp } from "../server/app.ts";
 import { loadConfig } from "../server/config.ts";
 import { Store } from "../server/store.ts";
-import { round1Prompt } from "./prompts.ts";
+import { gradePrompt, round1Prompt } from "./prompts.ts";
 
 const FAKE_KEY = "sk-or-v1-test-key-that-must-never-leak";
 const LEARNER = "33333333-3333-4333-8333-333333333333";
@@ -45,6 +45,15 @@ describe("mock mode on", () => {
     const text = await r.text();
     assert.deepEqual(JSON.parse(text), { error: { code: "mock_unsupported" } });
     assert.ok(!text.includes(FAKE_KEY));
+  });
+
+  test("/api/ask passes the checker role to the mock grader, and refuses it for anything but grading", async () => {
+    const item = { id: "q1", question: "Why does money today beat money later?", rubric: ["It can be invested to earn interest over time"], modelAnswer: "", learnerAnswer: "You could invest it." };
+    const r = await fetch(s.base + "/api/ask", json({ prompt: gradePrompt([item]), json: true, role: "checker" }));
+    assert.equal(r.status, 200);
+    assert.ok(Array.isArray((await r.json()).json));
+    const bad = await fetch(s.base + "/api/ask", json({ prompt: round1Prompt(), json: true, role: "checker" }));
+    assert.equal(bad.status, 400);
   });
 
   test("/api/ask rejects an empty prompt", async () => {

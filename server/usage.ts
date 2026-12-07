@@ -7,7 +7,8 @@ import { dirname } from "node:path";
 export interface UsageLine {
   at: string;
   model: string;
-  task: string;
+  role?: "writer" | "checker"; // missing on lines logged before the checker came back
+  task: string; // "grade2" is a second grading by the checker
   course: string | null;
   learner: string | null;
   promptTokens: number | null;

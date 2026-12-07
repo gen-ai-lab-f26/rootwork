@@ -94,7 +94,18 @@ test("grading: a partial answer gets partial credit and is marked not sure", () 
   const out = replyJson(gradePrompt([{ id: "q1", question: q.prompt, rubric: q.rubric, modelAnswer: q.modelAnswer, learnerAnswer: "FV = PV × (1 + r)^n, so it's about $600." }]));
   assert.equal(out[0].score, 0.5);
   assert.equal(out[0].missed.length, 1);
-  assert.equal(out[0].sure, false, "partial credit comes back not sure, so it goes to the teacher's check");
+  assert.equal(out[0].sure, false, "partial credit comes back not sure, so it gets a second grading");
+});
+
+test("grading: the mock checker is stricter, so the two graders can disagree on a borderline answer", () => {
+  const item = { id: "q1", question: "Why does money today beat money later?", rubric: ["It can be invested to earn interest over time", "Inflation reduces what future money buys"], modelAnswer: "", learnerAnswer: "You could earn interest on it." };
+  const writer = JSON.parse((mockReply(gradePrompt([item])) as { text: string }).text)[0];
+  const checker = JSON.parse((mockReply(gradePrompt([item]), "checker") as { text: string }).text)[0];
+  assert.ok(checker.score < writer.score, `checker ${checker.score} should be below writer ${writer.score}`);
+  // The model answer still gets full marks from both.
+  const q = ROUND1[2];
+  const full = { id: "q1", question: q.prompt, rubric: q.rubric, modelAnswer: q.modelAnswer, learnerAnswer: q.modelAnswer };
+  assert.equal(JSON.parse((mockReply(gradePrompt([full]), "checker") as { text: string }).text)[0].score, 1);
 });
 
 test("prompts the mock doesn't cover get a clear code", () => {

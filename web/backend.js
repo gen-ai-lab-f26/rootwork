@@ -84,11 +84,11 @@
 
   // ---- model calls (through the server) ----
   async function sample(prompt, opts = {}) {
-    const r = await call("POST", "/api/ask", { prompt, json: false, course: opts.course || undefined }, opts.signal);
+    const r = await call("POST", "/api/ask", { prompt, json: false, course: opts.course || undefined, role: opts.role || undefined }, opts.signal);
     return { text: String(r.text ?? "") };
   }
   sample.json = async (prompt, opts = {}) => {
-    const r = await call("POST", "/api/ask", { prompt, json: true, course: opts.course || undefined }, opts.signal);
+    const r = await call("POST", "/api/ask", { prompt, json: true, course: opts.course || undefined, role: opts.role || undefined }, opts.signal);
     return r.json;
   };
 
