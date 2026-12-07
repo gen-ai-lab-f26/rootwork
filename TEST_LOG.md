@@ -121,3 +121,31 @@ Every prompt, `TEXTBOOK_RULES`, `Q_SCHEMA`, `GRADE_RULES`, `normQs`, `grade()`, 
 | **Total** | **7** | **10,676** | **16,887** | **$0.3804** |
 
 That's one run, so it isn't an average yet. It doesn't include grading an assignment or a post-test (cut), and with no checker there were no Gemini calls.
+
+### Step 3, Dec 7: small UX improvements for the demo
+
+**What changed** (only `web/index.html`). No prompt, grading rule, score, mastery math, `upNext` or saved data changed. Every animation uses the page's existing motion (`fadeUp`, the stroke `grow`) and colors. With `prefers-reduced-motion`, everything appears at once and holds still.
+
+1. **Pre-test intro.** "Start pre-test" now opens a card before the questions. It explains the two rounds: round 1 has one question per skill, with the count and a rough number of minutes; round 2 has up to 6 follow-ups, only if they're needed. It says "I don't know this yet" is encouraged because a lucky guess hides a gap, and it explains what Guessing, Think so and Sure actually do in the scoring. Round 1 is written in the background while the card is read, so "Begin" is usually instant. If it isn't ready, Begin shows the loading root. If writing fails, Begin retries.
+2. **Round 2 card.** After round 1 is graded, a card rises in: "Round 2: N follow-up questions". It says what round 2 does: a different angle where you were partly right, and a harder question where you did well.
+3. **Progress.** Questions in an open pre-test round, assignment or quiz read "Question X of Y". A thin bar sticks under the top bar showing "N of M answered", and it updates as you answer, without redrawing the page. There are no time limits anywhere.
+4. **Loading root.** The busy box's spinner is now a small root that grows downward, branches, fades and loops. It keeps its place in the loop when the page redraws.
+5. **Results reveal.** Finish now lands at the top of the pre-test page. Each skill rises in, one after another, with its status color and %, and the list ends with the existing "Up next" card for the first lesson. It plays once per class per session; later redraws don't replay it. The skill tree is still linked.
+6. **Lesson focus mode.** A "Focus mode" button on the lesson tab hides the side menu and shows a thin reading-progress bar under the top bar. Esc or the button turns it off, and the choice is remembered in the browser. It only applies to the lesson tab, not the assignment or quiz.
+
+The page redraws itself with `innerHTML`, so a plain CSS fade would replay every time someone ticked a box. Each entrance animation records when it first appeared, and later redraws continue it with a negative delay, the same way the page's own fade works.
+
+**Automated checks** (`npm run check`, Dec 7): the TypeScript check passed, and all 34 tests passed with 0 failures.
+
+**Mock click-through** (Dec 7, a script driving headless Chrome in mock mode; scripted answers, not a tester). All 33 checks passed, with no browser errors. It covered:
+- **Intro:** it rises in, round 1 is written in the background but stays hidden until Begin, and the status line changes from "being written" to "ready".
+- **Progress:** "Question 1 of 8", and the count went 0 → 3 → 8 answered as I answered. The bar stays under the top bar while scrolling.
+- **Round 2:** the card said "Round 2: 6 follow-up questions", and the loading root showed and animated while round 2 was written.
+- **Results:** Finish lands on the results at the top, and the 8 rows rise in with increasing delays and their status colors. A redraw afterwards didn't replay it, and it ends with a Start button for the first lesson.
+- **Focus mode,** on a lesson I seeded through the API, because mock mode can't write lessons: the side menu is hidden and the reading bar read 0 at the top and 0.48 about halfway down. The choice was remembered, the quiz tab kept its menu, and Esc left focus mode.
+- **Reduced motion:** the intro and results appeared without animating, and the root was drawn still.
+
+**What the click-through caught, and what I fixed:**
+- With reduced motion on, the root still animated. The branch rules set the animation again and beat the reduced-motion rule, so I fixed the selector.
+- Finish is clicked at the bottom of a long page, and the page stayed scrolled down, so the reveal played out of sight. A smooth scroll took about a second, which was too slow for the reveal, so Finish now jumps straight to the top.
+- Before each branch of the root started growing, its rounded end showed as a stray dot. Each branch now stays invisible until it grows.

@@ -698,6 +698,33 @@ main:has(.roots-page) { padding-top: 16px; padding-bottom: 16px; }
 .terms dd { margin: 0; color: var(--ink); }
 @media (max-width: 560px) { .terms dl > div { grid-template-columns: 1fr; gap: 2px; } }
 .lesson p strong:first-child { color: var(--ink); }
+/* Demo UX (Dec 8): entrance rises, the growing-root loader, question progress, results reveal, lesson focus mode.
+   Same motion as the rest of the page (fadeUp, grow); with reduced motion everything appears at once and holds still. */
+.rise { animation: fadeUp .45s cubic-bezier(.2,.8,.2,1) both; }
+.root-load { width: 20px; height: 30px; flex: none; color: var(--accent); overflow: visible; }
+.root-load path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: 2.6s ease-in-out var(--d, 0ms) infinite both; }
+.root-load .soil { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; opacity: .45; stroke-width: 2; }
+.root-load .r1 { animation-name: root-a; } .root-load .r2 { animation-name: root-b; stroke-width: 1.6; } .root-load .r3 { animation-name: root-c; stroke-width: 1.6; }
+@keyframes root-a { 0% { stroke-dashoffset: 1; opacity: 0; } 2% { opacity: 1; } 40% { stroke-dashoffset: 0; } 85% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes root-b { 0%, 25% { stroke-dashoffset: 1; opacity: 0; } 27% { opacity: 1; } 60% { stroke-dashoffset: 0; } 85% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes root-c { 0%, 40% { stroke-dashoffset: 1; opacity: 0; } 42% { opacity: 1; } 72% { stroke-dashoffset: 0; } 85% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.pre-intro h2 { font-size: 24px; }
+.pre-intro ol, .pre-intro ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.pre-intro .conf-explain { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; }
+.qprog { position: sticky; top: 60px; z-index: 5; padding: 10px 0 8px; background: var(--bg); display: grid; gap: 6px; }
+.qprog-t { font-size: 13px; font-weight: 600; color: var(--muted); }
+.qprog-track { height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.qprog-track i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.res-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.res-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); }
+.res-row .res-t { flex: 1; min-width: 0; }
+.res-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; border: 2px solid var(--muted); }
+.res-dot.known { background: var(--good); border-color: var(--good); } .res-dot.shaky { border-color: var(--warn); background: var(--warn-soft); } .res-dot.unknown { border-color: var(--bad); background: var(--bad-soft); } .res-dot.untested { border-style: dashed; }
+.shell.focus { grid-template-columns: 1fr; }
+.shell.focus main { max-width: 1180px; margin: 0 auto; width: 100%; }
+.read-prog { position: fixed; top: 60px; left: 0; right: 0; height: 3px; z-index: 11; pointer-events: none; }
+.read-prog i { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } .root-load path, .root-load .r1, .root-load .r2, .root-load .r3 { animation: none; stroke-dashoffset: 0; opacity: 1; } .qprog-track i { transition: none; } }
 </style>
 </head>
 <body>
@@ -721,7 +748,8 @@ const S = {
   db: null, sample: null, booted: false, loaded: false, dbError: "",
   profile: { name: "", age: "", background: "", prefs: "" },
   courses: {}, modules: {}, modCid: null, modUnsub: null,
-  drafts: {}, busy: {}, errors: {}, confirm: {}, toast: "", lastRoute: ""
+  drafts: {}, busy: {}, errors: {}, confirm: {}, toast: "", lastRoute: "",
+  preIntro: {}, preBegun: {}, focus: (() => { try { return localStorage.getItem("rw-focus") === "1"; } catch { return false; } })()
 };
 
 // ---------- helpers ----------
@@ -924,7 +952,7 @@ function sampleMsg(e) {
 async function ask(key, label, prompt, { json = true, tier = "default" } = {}) {
   if (!S.sample) { S.errors[key] = sampleMsg({ code: "no_sample" }); render(); throw { code: "no_sample" }; }
   const ctl = new AbortController();
-  S.busy[key] = { label, words: 0, text: "", ctl }; delete S.errors[key]; delete S.confirm[key]; render();
+  S.busy[key] = { label, words: 0, text: "", ctl, t0: performance.now() }; delete S.errors[key]; delete S.confirm[key]; render();
   try {
     // The class id is one ":"-separated part of every class's key (map:{cid}, pre:{cid}:1, quiz:{cid}:{mid}, ...).
     const course = String(key).split(":").find(p => /^c[0-9a-z]{6,30}$/.test(p)) || null;
@@ -934,6 +962,20 @@ async function ask(key, label, prompt, { json = true, tier = "default" } = {}) {
     S.errors[key] = sampleMsg(e); throw e;
   } finally { delete S.busy[key]; render(); }
 }
+// Entrance animations that survive re-renders: render() rebuilds the page, so the first render starts an animation
+// and later renders continue it with a negative delay instead of replaying it (same idea as the page fade).
+const RISE_AT = {};
+function rise(id, delay = 0, dur = 450) {
+  if (reduceMotion()) return { cls: "", style: "" };
+  const now = performance.now(), t = now - (RISE_AT[id] ??= now);
+  if (t > delay + dur) return { cls: "", style: "" };
+  return { cls: "rise", style: ` style="animation-delay:${Math.round(delay - t)}ms"` };
+}
+// A small root growing downward, shown while a model call runs. It keeps its place in the loop across re-renders.
+function rootLoader(t0) {
+  const d = t0 != null && !reduceMotion() ? ` style="--d:${-Math.round(performance.now() - t0)}ms"` : "";
+  return `<svg class="root-load" viewBox="0 0 20 30" aria-hidden="true"${d}><path class="soil" d="M3 3h14"/><path class="r1" d="M10 3c0 7-1.6 14 0 25" pathLength="1"/><path class="r2" d="M9.8 11c-1.8 2-4.6 3.2-6.6 7" pathLength="1"/><path class="r3" d="M10 17c2 1.4 4.4 3 5.8 7" pathLength="1"/></svg>`;
+}
 function paintBusy(key) {
   const b = S.busy[key]; if (!b) return;
   document.querySelectorAll("[data-busytext]").forEach(el => { if (el.dataset.busytext === key) el.textContent = b.words ? `Writing… about ${b.words} words so far` : "Thinking…"; });
@@ -941,7 +983,7 @@ function paintBusy(key) {
 }
 function busyBox(key) {
   const b = S.busy[key]; if (!b) return "";
-  return `<div class="busy" role="status"><span class="spin"></span><div style="flex:1"><b>${esc(b.label)}</b><div class="small muted" data-busytext="${esc(key)}">${b.words ? `Writing… about ${b.words} words so far` : "Thinking…"}</div></div><button class="btn sm" data-action="stop" data-key="${esc(key)}">Stop</button></div>`;
+  return `<div class="busy" role="status">${rootLoader(b.t0)}<div style="flex:1"><b>${esc(b.label)}</b><div class="small muted" data-busytext="${esc(key)}">${b.words ? `Writing… about ${b.words} words so far` : "Thinking…"}</div></div><button class="btn sm" data-action="stop" data-key="${esc(key)}">Stop</button></div>`;
 }
 const errBox = key => S.errors[key] ? `<div class="err" role="alert">${esc(S.errors[key])}</div>` : "";
 
@@ -1262,7 +1304,8 @@ async function finishPretest(cid) {
     act(c, `Finished the pre-test: you already know ${k} of ${c.skills.length} skills`, `c-${cid}-skills`);
     checkComplete(c);
   });
-  go(`c-${cid}-skills`);
+  go(`p-${cid}`); // the results reveal (resultsHtml), which links on to the skill tree
+  window.scrollTo(0, 0); // Finish is at the bottom of the page; jump to the top so the whole reveal plays in view
 }
 
 // Modules
@@ -2258,12 +2301,23 @@ function render() {
   if (S.lastRoute != null && key !== S.lastRoute && !S.vtRender && !(wasRoot && isRoot) && !reduceMotion()) S.fadeAt = performance.now();
   const fadeT = S.fadeAt != null ? performance.now() - S.fadeAt : Infinity;
   const fadeAttr = fadeT < 260 ? ` class="fade-in" style="animation-delay:${-Math.round(fadeT)}ms"` : "";
-  app.innerHTML = topbar(r) + `<div class="shell">${rail(r)}<main id="main"${fadeAttr}>${notices()}${view(r)}</main></div>` + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : "");
+  // Lesson focus mode: no side menu, and a thin bar showing how far through the lesson you've read.
+  const focus = inFocus(r);
+  app.innerHTML = topbar(r) + `<div class="shell${focus ? " focus" : ""}">${focus ? "" : rail(r)}<main id="main"${fadeAttr}>${notices()}${view(r)}</main></div>` + (focus ? `<div class="read-prog" aria-hidden="true"><i></i></div>` : "") + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : "");
   if (key !== S.lastRoute) { if (!(wasRoot && isRoot)) window.scrollTo(0, 0); S.lastRoute = key; }
   syncScene(r.view === "root" ? r.slug : null);
+  if (focus) paintRead();
   if (S.pendingCelebrate) { const pc = S.pendingCelebrate; S.pendingCelebrate = null; showCelebrate(pc); return; }
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({ preventScroll: true }); try { if (ss != null) el.setSelectionRange(ss, se); } catch {} } }
 }
+const inFocus = r => !!S.focus && r.view === "module" && !["assignment", "quiz"].includes(r.tab);
+function setFocus(on) { S.focus = on; try { localStorage.setItem("rw-focus", on ? "1" : "0"); } catch {} render(); }
+function paintRead() {
+  const bar = document.querySelector(".read-prog i"), art = document.querySelector("article.lesson"); if (!bar || !art) return;
+  const top = art.getBoundingClientRect().top + scrollY - 60, span = art.offsetHeight - (innerHeight - 60);
+  bar.style.transform = `scaleX(${span > 0 ? Math.max(0, Math.min(1, (scrollY - top) / span)) : 1})`;
+}
+addEventListener("scroll", () => { if (S.focus) requestAnimationFrame(paintRead); }, { passive: true });
 function notices() {
   if (!S.booted) return "";
   let h = "";
@@ -2649,8 +2703,24 @@ function recheckHtml(key, q, r) {
   const rk = `rc:${key}:${q.id}`;
   return `<div class="recheck">${busyBox(rk) || `<button class="btn ghost sm" data-action="recheck" data-key="${esc(key)}" data-qid="${q.id}" ${!S.sample ? "disabled" : ""}>Recheck this grade</button><span class="small muted">If you were marked down for something the question didn't ask.</span>`}${errBox(rk)}</div>`;
 }
+// "N of M answered", for an open pre-test round, assignment or quiz. Updated in place as answers change (paintProgress).
+const isAnswered = (q, a) => !!a && (a.idk || (q.type === "mc" ? Number.isInteger(a.choice) : !!(a.text || "").trim()));
+function progressHtml(key, questions) {
+  const d = S.drafts[key] || {}, n = questions.length, done = questions.filter(q => isAnswered(q, d[q.id])).length;
+  return `<div class="qprog" data-prog="${esc(key)}" data-qids="${esc(questions.map(q => q.id + ":" + q.type).join(","))}"><div class="qprog-t" role="status" aria-live="polite">${done} of ${n} answered</div><div class="qprog-track" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}"><i style="transform:scaleX(${n ? done / n : 0})"></i></div></div>`;
+}
+function paintProgress(key) {
+  document.querySelectorAll("[data-prog]").forEach(el => {
+    if (el.dataset.prog !== key) return;
+    const d = S.drafts[key] || {}, qs = el.dataset.qids.split(",").map(x => { const [id, type] = x.split(":"); return { id, type }; });
+    const done = qs.filter(q => isAnswered(q, d[q.id])).length;
+    el.querySelector(".qprog-t").textContent = `${done} of ${qs.length} answered`;
+    el.querySelector("[role=progressbar]").setAttribute("aria-valuenow", done);
+    el.querySelector(".qprog-track i").style.transform = `scaleX(${qs.length ? done / qs.length : 0})`;
+  });
+}
 function questionsHtml(key, c, questions, sub, locked, inner) {
-  return questions.map((q, i) => {
+  return (!sub && !inner && questions.length > 1 ? progressHtml(key, questions) : "") + questions.map((q, i) => {
     const d = (S.drafts[key] || {})[q.id] || {};
     const a = sub ? sub.answers[q.id] || {} : d;
     const r = sub ? sub.results[q.id] : null;
@@ -2680,7 +2750,7 @@ function questionsHtml(key, c, questions, sub, locked, inner) {
       if (!inner && orig < 0.99 && !r.review && !key.startsWith("pre:")) body += fixHtml(key, c, q, sub);
     }
     if (inner) return `<div class="prose">${md(q.prompt)}</div>${body}`;
-    return `<div class="card q"><div class="q-head"><span class="q-num">${i + 1}.</span><span class="pill">${q.type === "mc" ? "Multiple choice" : "Short answer"}</span>${label ? `<span class="pill accent">${esc(label)}</span>` : ""}</div><div class="prose">${md(q.prompt)}</div>${body}</div>`;
+    return `<div class="card q"><div class="q-head"><span class="q-num">Question ${i + 1} of ${questions.length}</span><span class="pill">${q.type === "mc" ? "Multiple choice" : "Short answer"}</span>${label ? `<span class="pill accent">${esc(label)}</span>` : ""}</div><div class="prose">${md(q.prompt)}</div>${body}</div>`;
   }).join("");
 }
 // After a miss: a short explanation aimed at the learner's own answer, then a similar question to try right away.
@@ -2700,13 +2770,33 @@ function submitBar(key, action, attrs) {
 function scoreBox(sub, extra) {
   return `<div class="card scorebox"><div class="big">${sub.pct}%</div><div class="stack" style="gap:4px">${extra || ""}<span class="small muted">Turned in ${fmtDate(sub.at)}</span></div></div>`;
 }
+// Shown after "Start pre-test", while round 1 is written in the background. "Begin" opens round 1.
+function preIntroCard(c) {
+  const n = c.skills.length, k = `pre:${c.id}:1`, r1 = c.pretest.rounds[0], a = rise("intro:" + c.id);
+  const ready = r1 ? "Your questions are ready." : S.busy[k] ? "Your questions are being written while you read." : S.errors[k] ? "Your questions couldn't be written yet. Select Begin to try again." : "";
+  return `<section class="card pad stack pre-intro ${a.cls}"${a.style}><div><div class="kicker">Before you start</div><h2>Two short rounds</h2></div>
+<ol><li><b>Round 1 · ${n} questions, roughly ${Math.max(5, n)} minutes.</b> One question per skill, mixing multiple choice and short answer. It finds what you already know, so your lessons can skip it.</li>
+<li><b>Round 2 · up to 6 follow-ups, only if they're needed.</b> A different angle where you were partly right, and a harder question where you did well, to check it wasn't luck.</li></ol>
+<p style="margin:0"><b>"I don't know this yet" is a good answer.</b> A lucky guess hides a gap, and then Rootwork skips something you need. There's no time limit.</p>
+<div class="conf-explain stack" style="gap:6px"><b>The "How sure?" buttons on each question</b><ul><li><b>Guessing:</b> a right answer counts for half, since it may have been luck.</li><li><b>Think so:</b> a right answer counts nearly in full.</li><li><b>Sure:</b> if the answer turns out wrong, it's noted as a likely misconception, and your lesson takes it on directly.</li></ul></div>
+<div class="row"><button class="btn primary" data-action="pre-begin" data-cid="${c.id}">Begin</button><span class="small muted" role="status">${ready}</span></div></section>`;
+}
+// After the pre-test: each skill rises in with its status color, then the first lesson to start.
+function resultsHtml(c) {
+  const id = "res:" + c.id, known = c.skills.filter(s => status(s.mastery) === "known").length, step = 90;
+  const rows = c.skills.map((s, i) => { const a = rise(id, i * step); return `<li class="res-row ${a.cls}"${a.style}><span class="res-dot ${status(s.mastery)}" aria-hidden="true"></span><span class="res-t">${esc(s.title)}</span>${pill(s.mastery)}</li>`; }).join("");
+  const last = rise(id, c.skills.length * step + 150);
+  return `<section class="card pad stack"><div><div class="kicker">Your results</div><h2 style="font-size:24px">You already know ${known} of ${c.skills.length} skills</h2></div><ul class="res-list">${rows}</ul></section><div class="${last.cls}"${last.style}>${upNextCard(c)}</div>`;
+}
 function viewPretest(c) {
   if (c.status === "mapping") return `<div style="--c:${colorOf(c)}">${courseHero(c, "")}${upNextCard(c)}</div>`;
   const p = c.pretest, r1 = p.rounds[0], r2 = p.rounds[1];
   let h = `<div class="page-head"><div><a href="#c-${c.id}-classwork" class="small">${I.back} Classwork</a><h1 style="margin-top:6px">Pre-test</h1></div>${p.done ? `<span class="pill known">Finished · ${p.pct}%</span>` : ""}</div><div class="stack" style="max-width:860px">`;
+  if (p.done) h += resultsHtml(c);
+  if ((S.preIntro || {})[c.id] && !(S.preBegun || {})[c.id] && !(r1 && r1.submission)) return h + preIntroCard(c) + "</div>";
   if (!r1) {
     const k = `pre:${c.id}:1`;
-    h += `<div class="card pad stack"><p style="margin:0">One question per skill, about ${c.skills.length} in all, mixing multiple choice and short answer. Answer honestly and use <b>I don't know this yet</b> instead of guessing: this test exists to skip what you already know, and guesses make it less accurate. If you do well, a short second round checks that it wasn't luck.</p>${busyBox(k) || `<div><button class="btn primary" data-action="pre-gen" data-cid="${c.id}" data-round="1" ${!S.sample ? "disabled" : ""}>Start pre-test</button></div>`}${errBox(k)}</div>`;
+    h += `<div class="card pad stack"><p style="margin:0">One question per skill, about ${c.skills.length} in all, mixing multiple choice and short answer. Answer honestly and use <b>I don't know this yet</b> instead of guessing: this test exists to skip what you already know, and guesses make it less accurate. If you do well, a short second round checks that it wasn't luck.</p>${busyBox(k) || `<div><button class="btn primary" data-action="pre-start" data-cid="${c.id}" ${!S.sample ? "disabled" : ""}>Start pre-test</button></div>`}${errBox(k)}</div>`;
     return h + "</div>";
   }
   const k1 = `pre:${c.id}:1`;
@@ -2721,7 +2811,8 @@ function viewPretest(c) {
   const heldNote = `<div class="card pad stack"><p style="margin:0"><b>${held} answer${held > 1 ? "s are" : " is"} waiting for a teacher's check.</b> The grader wasn't sure about ${held > 1 ? "them" : "it"}, so a person sets the score before your skill tree is built.</p></div>`;
   if (held && (!r2 || r2.submission)) return h + heldNote + "</div>";
   if (!r2) {
-    h += `<div class="card pad stack"><h3>${targets.length ? "Round 2" : "Pre-test complete"}</h3>${targets.length ? `<p style="margin:0" class="muted">${targets.length} follow-up question${targets.length > 1 ? "s" : ""}: harder ones where you did well, and a different angle where you were partly right.</p>` : ""}${busyBox(k2) || `<div class="row">${targets.length ? `<button class="btn primary" data-action="pre-gen" data-cid="${c.id}" data-round="2" ${!S.sample ? "disabled" : ""}>Start round 2</button><button class="btn" data-action="pre-finish" data-cid="${c.id}">Skip and finish</button>` : `<button class="btn primary" data-action="pre-finish" data-cid="${c.id}">Finish and see my skill tree</button>`}</div>`}${errBox(k2)}</div>`;
+    const a2 = rise("r2:" + c.id);
+    h += `<div class="card pad stack ${a2.cls}"${a2.style}>${targets.length ? `<div class="kicker">Round 1 done</div>` : ""}<h3>${targets.length ? `Round 2: ${targets.length} follow-up question${targets.length > 1 ? "s" : ""}` : "Pre-test complete"}</h3>${targets.length ? `<p style="margin:0" class="muted">Round 2 follows up on round 1: a different angle where you were partly right, and a harder question where you did well, to check it wasn't luck. Then your skill tree is set.</p>` : ""}${busyBox(k2) || `<div class="row">${targets.length ? `<button class="btn primary" data-action="pre-gen" data-cid="${c.id}" data-round="2" ${!S.sample ? "disabled" : ""}>Start round 2</button><button class="btn" data-action="pre-finish" data-cid="${c.id}">Skip and finish</button>` : `<button class="btn primary" data-action="pre-finish" data-cid="${c.id}">Finish and see my skill tree</button>`}</div>`}${errBox(k2)}</div>`;
     return h + "</div>";
   }
   h += `<h2 style="font-size:20px;margin-top:12px">Round 2</h2>`;
@@ -2805,7 +2896,8 @@ ${!(m.lesson.terms || []).length ? `<div class="card pad row" style="justify-con
 <details class="card pad" ${(m.flags || []).length || S.busy[fk] ? "open" : ""}><summary style="cursor:pointer;font-weight:600">Something here look wrong?</summary><div class="stack" style="margin-top:12px">${(m.flags || []).map(f => `<div class="qa"><div class="who">You flagged</div><div>${esc(f.note)}</div><div class="who" style="margin-top:8px">Claude's check · <span class="pill ${f.verdict === "error" ? "unknown" : f.verdict === "correct" ? "known" : "shaky"}">${f.verdict === "error" ? "Lesson was wrong" : f.verdict === "correct" ? "Lesson holds up" : "Unclear"}</span></div><div class="prose">${md(f.explanation)}</div></div>`).join("")}${busyBox(fk) || `<label class="field" for="fl-${mid}"><span class="hint">Describe what seems off. Claude rechecks it, and any correction is pinned to the top of the lesson.</span><textarea id="fl-${mid}" data-f="${esc(fk)}|note" rows="2">${esc(draft(fk, "note"))}</textarea></label><div><button class="btn" data-action="flag" data-cid="${c.id}" data-mid="${mid}" ${!S.sample ? "disabled" : ""}>Check it</button></div>`}${errBox(fk)}</div></details>`;
   }
   const work = `<aside class="card work"><h3>Your work</h3><div class="stack" style="gap:6px">${pill(sk.mastery)}${bar(sk.mastery)}</div><div class="line"><span>Assignment</span><b>${a ? a.pct + "%" : "Not turned in"}</b></div><div class="line"><span>Quiz</span><b>${q ? q.pct + "%" : "Not taken"}</b></div>${m.quiz.attempts > 1 ? `<div class="line"><span>Quiz attempts</span><b>${m.quiz.attempts}</b></div>` : ""}<a class="btn" href="#c-${c.id}-classwork">${I.back}Classwork</a></aside>`;
-  return `<div style="--c:${colorOf(c)}"><header class="hero"><div><div class="kicker">${esc(sk.title)} · ${esc(c.title)}</div><h1>${esc(m.title)}</h1></div></header><nav class="tabs" aria-label="Module sections">${tabs.map(([k, l]) => `<a href="#m-${c.id}-${mid}-${k}" class="${tab === k ? "on" : ""}">${l}${k === "assignment" && a ? " ✓" : k === "quiz" && q ? " ✓" : ""}</a>`).join("")}</nav><div class="two right"><div class="stack">${body}</div>${work}</div></div>`;
+  const focusBtn = tab === "lesson" ? `<button class="btn ghost sm" data-action="focus" aria-pressed="${!!S.focus}">${S.focus ? "Exit focus" : "Focus mode"}</button>` : "";
+  return `<div style="--c:${colorOf(c)}"><header class="hero"><div><div class="kicker">${esc(sk.title)} · ${esc(c.title)}</div><h1>${esc(m.title)}</h1></div>${focusBtn}</header><nav class="tabs" aria-label="Module sections">${tabs.map(([k, l]) => `<a href="#m-${c.id}-${mid}-${k}" class="${tab === k ? "on" : ""}">${l}${k === "assignment" && a ? " ✓" : k === "quiz" && q ? " ✓" : ""}</a>`).join("")}</nav><div class="two right"><div class="stack">${body}</div>${work}</div></div>`;
 }
 
 // ---------- events ----------
@@ -2820,6 +2912,7 @@ document.addEventListener("input", e => {
     if (kind === "idk") { d.idk = el.checked; render(); }
     if (kind === "conf") d.conf = Number(el.value);
     if (S.confirm[key]) { delete S.confirm[key]; delete S.errors[key]; }
+    paintProgress(key);
     saveDraftSoon(key);
   }
 });
@@ -2837,6 +2930,19 @@ document.addEventListener("click", e => {
     case "suggest": setDraft("newc", "topic", b.dataset.topic); saveDraftSoon("newc"); go("new"); break;
     case "map": buildMap(cid); break;
     case "pre-gen": genPretestRound(cid, Number(b.dataset.round)); break;
+    case "pre-start": { // show the intro, and write round 1 in the background while it's read
+      (S.preIntro ||= {})[cid] = true; render();
+      const c = S.courses[cid];
+      if (c && !c.pretest.rounds[0] && !S.busy[`pre:${cid}:1`]) genPretestRound(cid, 1);
+      break;
+    }
+    case "pre-begin": {
+      (S.preBegun ||= {})[cid] = true; render();
+      const c = S.courses[cid];
+      if (c && !c.pretest.rounds[0] && !S.busy[`pre:${cid}:1`]) genPretestRound(cid, 1); // retry if the background write failed
+      break;
+    }
+    case "focus": setFocus(!S.focus); break;
     case "pre-submit": submitPretest(cid, Number(b.dataset.round)); break;
     case "pre-finish": finishPretest(cid); break;
     case "module": genModule(cid, b.dataset.skill); break;
@@ -2879,6 +2985,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && document.querySelector("#overlay .overlay")) { closeCelebrate(); return; }
   if (e.key === "Escape" && route().view === "root") { go("roots"); return; }
+  if (e.key === "Escape" && inFocus(route())) { setFocus(false); return; }
   const kb = e.target.closest && e.target.closest('g[data-action="focus-root"], g[data-action="sel-topic"], g[data-action="sel-field"]');
   if (kb && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); kb.dispatchEvent(new MouseEvent("click", { bubbles: true })); return; }
   const lf = e.target.closest && e.target.closest('g[data-action="open-course"]');
