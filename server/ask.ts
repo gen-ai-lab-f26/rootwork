@@ -1,9 +1,11 @@
 // The one place the server answers a model request from the browser's ask(). In mock mode the reply comes from
-// server/mock; real OpenRouter calls arrive in step 2. Either way the reply is model-style text that goes
-// through parseModelJson, so mock replies are checked the same way real ones will be.
+// server/mock; otherwise it comes from the writer model through OpenRouter, and every real call is logged with
+// its tokens and cost. Either way the reply is model-style text that goes through parseModelJson.
 
 import type { Config } from "./config.ts";
 import { mockReply } from "./mock/index.ts";
+import { callWriter } from "./openrouter.ts";
+import { courseOf, logUsage, taskOf } from "./usage.ts";
 
 export type AskResult = { ok: true; json?: unknown; text?: string } | { ok: false; code: string };
 
@@ -26,8 +28,8 @@ const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>(resolve =>
   signal?.addEventListener("abort", () => { clearTimeout(t); resolve(); }, { once: true });
 });
 
-export async function handleAsk(cfg: Config, body: unknown, signal?: AbortSignal): Promise<AskResult> {
-  const b = (body && typeof body === "object" ? body : {}) as { prompt?: unknown; json?: unknown };
+export async function handleAsk(cfg: Config, body: unknown, signal?: AbortSignal, learner: string | null = null): Promise<AskResult> {
+  const b = (body && typeof body === "object" ? body : {}) as { prompt?: unknown; json?: unknown; course?: unknown };
   if (typeof b.prompt !== "string" || !b.prompt.trim()) return { ok: false, code: "invalid_argument" };
   if (b.prompt.length > 200_000) return { ok: false, code: "prompt_too_large" };
   const wantJson = b.json !== false;
@@ -41,8 +43,17 @@ export async function handleAsk(cfg: Config, body: unknown, signal?: AbortSignal
     if (signal?.aborted) return { ok: false, code: "cancelled" };
     text = reply.text;
   } else {
-    // Step 2 adds the OpenRouter call here. Until then, without mock mode there is nothing to answer with.
-    return { ok: false, code: "not_configured" };
+    if (!cfg.openRouterKey) return { ok: false, code: "not_configured" };
+    const started = Date.now();
+    const out = await callWriter(cfg, b.prompt, signal);
+    const u = out.usage;
+    logUsage(cfg.usageLogPath, {
+      at: new Date(started).toISOString(), model: cfg.writerModel, task: taskOf(b.prompt), course: courseOf(b.course), learner,
+      promptTokens: u?.promptTokens ?? null, completionTokens: u?.completionTokens ?? null, cost: u?.cost ?? null,
+      ok: out.ok, code: out.ok ? null : out.code, finishReason: u?.finishReason ?? null, ms: Date.now() - started, generationId: u?.generationId ?? null
+    });
+    if (!out.ok) return { ok: false, code: out.code };
+    text = out.text;
   }
 
   if (!wantJson) return { ok: true, text };

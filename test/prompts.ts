@@ -58,7 +58,7 @@ ITEMS
 ${JSON.stringify(items, null, 1)}
 
 Reply with only a JSON array, one object per item:
-[{"id":"q1","score":0.67,"feedback":"...","missed":["..."]}]`;
+[{"id":"q1","score":0.67,"sure":true,"feedback":"...","missed":["..."]}]`;
 
 // Strict check against the reference's Q_SCHEMA (stricter than normQs, which repairs replies instead of rejecting them).
 export function schemaProblems(q: any, validIds: string[]): string[] {

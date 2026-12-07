@@ -45,7 +45,8 @@ export function createApp(cfg: Config, store: Store) {
   app.post("/api/ask", async (req, res) => {
     const ctl = new AbortController();
     res.on("close", () => { if (!res.writableFinished) ctl.abort(); });
-    const out = await handleAsk(cfg, req.body, ctl.signal);
+    const id = req.get("x-learner-id") || "";
+    const out = await handleAsk(cfg, req.body, ctl.signal, LEARNER_ID.test(id) ? id.toLowerCase() : null);
     if (ctl.signal.aborted) return;
     if (out.ok) res.json(out.json !== undefined ? { json: out.json } : { text: out.text });
     else res.status(out.code === "invalid_argument" || out.code === "prompt_too_large" ? 400 : 502).json({ error: { code: out.code } });

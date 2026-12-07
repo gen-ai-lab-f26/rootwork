@@ -7,10 +7,15 @@ export interface Config {
   writerModel: string;
   checkerModel: string;
   port: number;
-  host: string;
   dbPath: string;
   mockDelayMs: [number, number];
+  // Not read from the environment: fixed here, and only changed by tests.
+  openRouterUrl: string;
+  usageLogPath: string;
 }
+
+// The server only ever listens on this computer. Testers use my laptop, so nothing else needs to reach it.
+export const HOST = "127.0.0.1";
 
 const PLACEHOLDER_KEY = "sk-or-v1-replace-with-your-key";
 
@@ -22,8 +27,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     writerModel: env.WRITER_MODEL || "anthropic/claude-opus-5.5",
     checkerModel: env.CHECKER_MODEL || "google/gemini-3.1-pro-preview",
     port: Number(env.PORT) || 3000,
-    host: env.HOST || "127.0.0.1",
     dbPath: env.DB_PATH || "data/rootwork.db",
-    mockDelayMs: [600, 1200]
+    mockDelayMs: [600, 1200],
+    openRouterUrl: "https://openrouter.ai/api/v1/chat/completions",
+    usageLogPath: "data/usage.jsonl"
   };
 }

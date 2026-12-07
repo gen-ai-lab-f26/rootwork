@@ -107,7 +107,8 @@ function gradeItem(item: GradeItem) {
     : score > 0
       ? `You got ${got.length} of ${rubric.length} points: ${got[0].replace(/\.$/, "").replace(/^\w/, c => c.toLowerCase())}. Missing: ${missed[0].replace(/\.$/, "").replace(/^\w/, c => c.toLowerCase())}.`
       : `Your answer didn't yet cover what the question asked for. Start with: ${missed[0].replace(/\.$/, "").replace(/^\w/, c => c.toLowerCase())}.`;
-  return { id: item.id, score, feedback, missed: missed.map(p => p.length > 80 ? p.slice(0, 77) + "..." : p) };
+  // Partial scores come back as "not sure", so mock mode exercises the teacher's check (#to-check).
+  return { id: item.id, score, sure: score === 0 || score === 1, feedback, missed: missed.map(p => p.length > 80 ? p.slice(0, 77) + "..." : p) };
 }
 
 export function mockReply(prompt: string): MockResult {

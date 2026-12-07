@@ -62,9 +62,11 @@ Code handles anything that must be exact. The models never decide any of these:
 
 The writer writes questions and lessons and grades short answers against the rubric. The checker reviews the writer's output and returns a verdict. Neither model does anything else.
 
-**Uncertain grades go to a person (new, not in the reference).** The grader also reports whether it is sure of each short-answer score. Code flags a grade for human review when the grader says it isn't sure, or when its reply is missing or has an invalid score. The reference silently turns an invalid score into 0; don't copy that. A flagged score stays out of mastery until a person confirms or changes it. [Who reviews flagged grades depends on the target user.]
+**Uncertain grades go to a person (new, not in the reference).** The grader also reports whether it is sure of each short-answer score. Code flags a grade for human review when the grader says it isn't sure, or when its reply is missing or has an invalid score. The reference silently turns an invalid score into 0; don't copy that. A flagged score stays out of mastery until a person confirms or changes it. For now Joyce reviews flagged grades at `#to-check` ("To check (N)" in the menu).
 
 ## Scope for December 8: the core loop only
+
+**Cut for the Dec 8 demo** (listed under Known limits in `TEST_LOG.md`): the Gemini checker, and item 7's shared post-test, shared map and round 1, and baseline study. Don't build them before the demo unless asked.
 
 In scope:
 1. Create a class (topic, goal, depth, minutes): `createCourse`
@@ -85,8 +87,10 @@ the roots/knowledge-map scene (`genRootMap`, `sceneSvg`, `classifyCourses`), the
 ## Commands
 
 - **Install:** `npm install` (needs Node 22.13 or newer)
-- **Run:** `cp .env.example .env` once, then `npm run dev` and open http://localhost:3000. `.env.example` turns on mock mode, so no key is needed yet.
-- **Check:** `npm run check` runs the TypeScript type check and the tests in `test/` (storage, mock reply shapes against `Q_SCHEMA`, and the API, including that the key never reaches a response). The mastery-math and `upNext` tests against hand-worked cases come next, once that logic moves out of `web/index.html` into a module the tests can import.
+- **Run:** `cp .env.example .env` once, then `npm run dev` and open http://127.0.0.1:3000. `.env.example` turns on mock mode, so no key is needed. With `MOCK_MODELS=false` and a key in `.env`, calls go to OpenRouter.
+- **Local only:** the server binds only to 127.0.0.1 (fixed in `server/config.ts`, no `HOST` setting). Testers use my laptop, so there's no access code yet. Add one, plus a spending cap, before anyone else can reach it.
+- **Cost:** every real call is logged to `data/usage.jsonl`. `npm run cost` totals cost per class, broken down by step (`npm run cost -- <class id>` for one class).
+- **Check:** `npm run check` runs the TypeScript type check and the tests in `test/` (storage, mock reply shapes against `Q_SCHEMA`, the API, including that the key never reaches a response, the real-call path against a fake OpenRouter, and cost totals). The mastery-math and `upNext` tests against hand-worked cases come next, once that logic moves out of `web/index.html` into a module the tests can import.
 
 ## Rules
 

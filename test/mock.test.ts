@@ -81,6 +81,7 @@ test("grading: one result per item, scores in 0-1, full marks for the model answ
     assert.ok(typeof r.score === "number" && r.score >= 0 && r.score <= 1, r.id);
     assert.equal(typeof r.feedback, "string");
     assert.ok(Array.isArray(r.missed));
+    assert.equal(r.sure, true, `${r.id}: a clear 0 or 1 comes back sure`);
   }
   for (const r of out.slice(0, -1)) assert.equal(r.score, 1, `model answer for ${r.id} gets full marks`);
   const wrong = out[out.length - 1];
@@ -88,11 +89,12 @@ test("grading: one result per item, scores in 0-1, full marks for the model answ
   assert.equal(wrong.missed.length, 2);
 });
 
-test("grading: a partial answer gets partial credit", () => {
+test("grading: a partial answer gets partial credit and is marked not sure", () => {
   const q = ROUND1[2]; // FV formula + $630
   const out = replyJson(gradePrompt([{ id: "q1", question: q.prompt, rubric: q.rubric, modelAnswer: q.modelAnswer, learnerAnswer: "FV = PV × (1 + r)^n, so it's about $600." }]));
   assert.equal(out[0].score, 0.5);
   assert.equal(out[0].missed.length, 1);
+  assert.equal(out[0].sure, false, "partial credit comes back not sure, so it goes to the teacher's check");
 });
 
 test("prompts the mock doesn't cover get a clear code", () => {
