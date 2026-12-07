@@ -89,6 +89,7 @@ the roots/knowledge-map scene (`genRootMap`, `sceneSvg`, `classifyCourses`), the
 - **Install:** `npm install` (needs Node 22.13 or newer)
 - **Run:** `cp .env.example .env` once, then `npm run dev` and open http://127.0.0.1:3000. `.env.example` turns on mock mode, so no key is needed. With `MOCK_MODELS=false` and a key in `.env`, calls go to OpenRouter.
 - **Local only:** the server binds only to 127.0.0.1 (fixed in `server/config.ts`, no `HOST` setting). Testers use my laptop, so there's no access code yet. Add one, plus a spending cap, before anyone else can reach it.
+- **Regrade check:** with the real server running, `npm run regrade -- [item.json] [times]` grades one short answer several times (default 3) with the real `grade()` prompt and prints each score and whether the grader was sure.
 - **Cost:** every real call is logged to `data/usage.jsonl`. `npm run cost` totals cost per class, broken down by step (`npm run cost -- <class id>` for one class).
 - **Check:** `npm run check` runs the TypeScript type check and the tests in `test/` (storage, mock reply shapes against `Q_SCHEMA`, the API, including that the key never reaches a response, the real-call path against a fake OpenRouter, and cost totals). The mastery-math and `upNext` tests against hand-worked cases come next, once that logic moves out of `web/index.html` into a module the tests can import.
 

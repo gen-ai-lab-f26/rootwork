@@ -1,0 +1,12 @@
+{
+  "source": "Understanding Bird Migration, pre-test round 1, p1q2",
+  "topic": "Bird migration",
+  "question": "Describe one major **benefit** and one major **cost** of migrating for a bird. Then explain why some species stay in the same area year-round instead.",
+  "rubric": [
+    "Gives a valid benefit, such as abundant seasonal food, long days for raising young, more breeding space, or escaping harsh winters",
+    "Gives a valid cost, such as high energy use, the risk of death from exhaustion, storms or predators, or the danger of unfamiliar areas",
+    "Explains that residents stay because they can find enough food and survive conditions locally, so the risks of migrating outweigh its benefits for them"
+  ],
+  "modelAnswer": "Migrating lets birds use the summer burst of food and long days to raise more young. However, the journey costs huge amounts of energy and carries a high risk of death. Species that can find enough food year-round, such as seed-eaters or cavity-roosting birds, do better by staying put and avoiding those risks.",
+  "learnerAnswer": "One major benefit is that the birds travel to a place that it easier for them to multiply. One major cost is that the birds sacrifice a lot of time and energy to do so. Some species stay in the same area year-round because they can find plenty of prey and mates."
+}

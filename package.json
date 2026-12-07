@@ -11,6 +11,7 @@
     "dev": "tsx watch --disable-warning=ExperimentalWarning server/main.ts",
     "start": "tsx --disable-warning=ExperimentalWarning server/main.ts",
     "cost": "tsx --disable-warning=ExperimentalWarning server/cost.ts",
+    "regrade": "tsx --disable-warning=ExperimentalWarning scripts/regrade.ts",
     "test": "tsx --disable-warning=ExperimentalWarning --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm test"

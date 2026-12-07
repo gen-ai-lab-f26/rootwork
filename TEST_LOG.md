@@ -6,16 +6,16 @@ Log as you go. A check you ran beats a check you planned. Never invent a result,
 
 *The easy option your product has to beat: doing it by hand, or pasting it into a plain AI chat.*
 
-- **Baseline we used:**
-- **Model or tool:**
+- **Baseline we used:** a fresh incognito chat on claude.ai, used the way a student would, on the same topic I gave Rootwork (bird migration). Incognito so it had no memory of me or this project.
+- **Model or tool:** Claude Opus 5.5 on claude.ai with high effort selected, the same model Rootwork uses to write and grade.
 
 ## 2. Checks (at least five, one meant to break it)
 
 | # | Check | Input | Baseline result | Our result | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
+| 1 | Finds what I don't know | Bird migration. Plain chat: "Quiz me on bird migration to find out what I don't know, then teach me only what I'm missing." In both, I answered some questions right and some wrong on purpose. | 8 multiple-choice questions, each with a hint. After a wrong guess it showed the right answer and a short reason. It then asked me to say which ones I missed or guessed on, so deciding what to study was up to me. I scored 50%. It then grouped the ones I named into 4 topics and wrote 3 short paragraphs on each. | A 13-question pre-test, mostly written answers plus some multiple choice, graded by Rootwork itself: 40%. Each answer got a sentence or two on why it was right or wrong, and written answers showed what a strong answer looks like. One grade the grader wasn't sure about was held for my check before the skill tree was built. | The plain chat relied on me to know what I got wrong, and a student can't tell which right answers were lucky guesses. Rootwork found the gaps itself. Rootwork's cost so far for this class: $0.19 (skill map, pre-test, grading). |
+| 2 | Scores multiple choice correctly | New incognito chat: "Give me an 8-question multiple-choice quiz on bird migration. After I answer, grade me and tell me my score." I got some wrong on purpose. | Same format as check 1: each question had a hint, and after a wrong guess it showed the right answer and a reason. Score: 50% (4 of 8). | Multiple-choice scores are worked out by code (choice = answer key), never by the model. | A tie on multiple choice: the plain chat's quiz also scored correctly. The difference is written answers. Rootwork grades them against a rubric and holds unsure grades for a person, while the plain chat only gave multiple choice in both tests. |
+| 3 | Same answer, graded 3 times in a row: is the grade consistent? (`npm run regrade`, real `grade()` prompt and `GRADE_RULES`) | Bird migration pre-test question p1q2 (one benefit, one cost, why some species stay), one learner's answer (`scripts/regrade/bird-migration-p1q2.json`), Opus 5.5, Dec 7 | Not run | Scores 1, 1, 1. Sure: yes, no, no, so 2 of the 3 grades would have been held for my check | The score was steady, but the grader's sureness wasn't. In the class itself, the same answer (graded together with the other short answers) got 0.67 and was marked unsure, and it was confirmed at 0.67 on `#to-check`. So on 4 gradings it got 0.67 once and 1 three times. The 3 calls cost $0.043. |
 | 4 | | | | | |
 | 5 | Meant to break it: | | | | |
 
