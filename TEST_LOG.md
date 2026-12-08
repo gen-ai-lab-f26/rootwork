@@ -64,6 +64,7 @@ Log as you go. A check you ran beats a check you planned. Never invent a result,
 - **Some out-of-scope buttons still show inside a class**: Ask about this lesson, flagging a lesson, "Try a similar question" and "Recheck this grade". They work and they call the model, which adds cost outside the core loop. I only hid the Practice and About me menu items; their pages still open if you type the address.
 - **Lessons don't work in mock mode.** Mock mode only covers the skill map, the pre-test and grading, including the second grading. To check lessons, my click-throughs stub the model's reply in the browser.
 - **Roots calls aren't counted per class.** The sorting call and the subject map can cover several classes at once, so they're logged without a class id. `npm run cost` lists them as `roots` under "(no class)", and `npm run cost -- <class id>` doesn't include them.
+- **Code-heavy topics can fail at pre-test round 1.** In the 10-run cost measurement (Dec 8), a "Python lists" class got stuck at round 1. Twice, Opus's reply couldn't be read ("Claude's reply came back in the wrong format"), and each try cost about $0.11. My guess is that a code block inside a question breaks how the server pulls the JSON out of the reply. Until that's fixed, a programming topic may not get past round 1.
 - **Classes live in one browser.** Each browser gets a random learner id, so a tester who switches devices starts over.
 
 ## 6. Next steps
@@ -495,3 +496,44 @@ Tester 2 (section 3) tried version 7ce8d7b. These are the small fixes from that 
 - I re-ran the earlier click-throughs, each on a fresh database: Step 4 43 of 43, Step 5 60 of 60, Step 6 26 of 26, Step 7 32 of 32.
 
 **Not checked:** I only tried Chrome, in mock mode. I haven't tried Safari, a touch screen, or a real model run of these pages.
+
+### 10-run cost measurement, Dec 8
+
+**What I did.** No code changed. A script drove headless Chrome through 10 real runs with the demo models: `anthropic/claude-opus-5.5` writes and grades, and `google/gemini-3.1-pro-preview` gives second gradings. It ran 3 at a time, against a separate database (`data/cost-runs.db`) so the test classes stayed out of my demo data. Each run:
+1. created a class on a different short topic, with a one-line goal and the default depth and session length
+2. reviewed the skill map: 5 runs removed one skill, and 5 kept them all
+3. took pre-test rounds 1 and 2, then finished the pre-test
+4. had Rootwork write the first lesson set (lesson, assignment and quiz) for the first skill up next, then turned in the assignment and the quiz
+
+**The answers were scripted, not from a tester.** In round 1, multiple-choice answers rotated through right and sure, right and "think so", wrong and guessing, and "I don't know this yet". Short answers rotated through the model answer, the first half of it, a vague non-answer and "I don't know this yet". Rounds 2, the assignment and the quiz were mostly the model answer, with one half answer or one wrong choice each. The script answered from the model's own answer keys, so scores ran higher than a real learner's probably would (round 1: 55–63%, quiz: 70–100%).
+
+I got each run's cost from `npm run cost -- <class id>`.
+
+| Run | Topic | Skills kept | Calls | Second gradings (Gemini) | Cost |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Photosynthesis | 11 of 12 | 8 | 0 | $0.4214 |
+| 2 | Supply and demand | 13 of 13 | 10 | 2 | $0.4950 |
+| 3 | Binary numbers | 11 of 12 | 11 | 3 | $0.4248 |
+| 4 | The water cycle | 12 of 12 | 9 | 1 | $0.3935 |
+| 5 | Probability basics | 12 of 13 | 8 | 0 | $0.4359 |
+| 6 | Newton's laws of motion | 13 of 13 | 8 | 0 | $0.4215 |
+| 7 | Credit scores | 12 of 13 | 8 | 0 | $0.4282 |
+| 8 | Plate tectonics | 14 of 14 | 10 | 2 | $0.5035 |
+| 9 | Sleep and memory | 11 of 11 | 8 | 0 | $0.3782 |
+| 10 | Personal budgeting | 11 of 12 | 9 | 1 | $0.4246 |
+| **Total** | | | **89** | **9** | **$4.3266** |
+| **Average per run** | | | **8.9** | **0.9** | **$0.4327** |
+
+Runs ranged from $0.38 to $0.50. On average per run:
+- the lesson set: $0.142 (33%)
+- pre-test round 1: $0.111 (26%)
+- pre-test round 2: $0.070 (16%)
+- grading by Opus (4 calls: both rounds, the assignment and the quiz): $0.070 (16%)
+- the skill map: $0.024 (6%)
+- second gradings by Gemini: $0.016 (4%). 9 calls across the 10 runs. 8 came back close enough to average, and 1 (Supply and demand, round 1) was far enough apart that the lower score counted and the skill was marked to confirm.
+
+This is higher than the $0.38 from my single run in Step 2. That run had no assignment grading and no second gradings. Each run took 3 to 4 minutes, there were no browser errors, and no calls were logged without a class id while the runs were going.
+
+**What this doesn't include:** the post-test (cut for Dec 8), lessons after the first one, and Roots.
+
+**One failed attempt, not counted in the table.** My first 9th topic was "Python lists". The skill map worked, but Rootwork couldn't read round 1. Opus finished its reply normally both times (about 5,200 tokens each), but the server couldn't parse the JSON in it, and the page said "Claude's reply came back in the wrong format." Selecting Begin to try again failed the same way. My best guess, which I haven't confirmed because replies aren't logged: a question with its own code block confuses the server's code that strips the fence around the JSON (`parseModelJson` in `server/ask.ts`), so the JSON gets cut off. That class cost $0.2420 (the map and two rejected round 1 replies), so all of this measurement cost $4.57. I swapped in "Personal budgeting" as run 10. The usage log marks those two calls as successful, since OpenRouter answered. The failure came after, when the reply was read. I list this under Known limits.
