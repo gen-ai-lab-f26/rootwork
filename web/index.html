@@ -2931,7 +2931,7 @@ function viewWelcome() {
   const beat = (k, side, title, text) => { const [u, v] = art.beats[k], at = Math.max(u.at, v.at), y = (u.y + v.y) / 2 / 1400, m = Math.max(u.y, v.y) / 1400; return `<div class="beat ${side}" data-at="${at.toFixed(4)}" style="--t:${(y * 100).toFixed(1)}%;--m:${(m * 100).toFixed(1)}%"><h2>${title}</h2><p>${text}</p></div>`; };
   const legend = `<div class="st-legend"><span class="pill unknown">New to you</span><span class="pill shaky">Shaky</span>${pill(0.9).replace(" · 90%", "")}</div>`;
   return `<section class="story" aria-label="Welcome to Rootwork">
-<div class="st-intro"><div class="st-copy"><h1 class="st-fade" style="--dl:2000ms">Rootwork</h1><p class="st-fade" style="--dl:2250ms">Learn only what you're missing.</p><div class="st-cue st-fade" style="--dl:2700ms" aria-hidden="true">Scroll<span>↓</span></div></div>
+<div class="st-intro"><div class="st-copy"><h1 class="st-fade" style="--dl:2000ms">Rootwork</h1><p class="st-fade" style="--dl:2250ms">Grow deep roots.</p><div class="st-cue st-fade" style="--dl:2700ms" aria-hidden="true">Scroll<span>↓</span></div></div>
 <svg class="st-tree" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${art.tree}</svg></div>
 <div class="st-soil"><svg class="st-roots" viewBox="0 0 1000 1400" aria-hidden="true">${art.roots}</svg>
 ${beat(0, "left", "Find your gaps", "A short pre-test checks every skill.")}
