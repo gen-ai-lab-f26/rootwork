@@ -20,7 +20,7 @@ Rootwork helps people who learn on their own become more educated and well-round
 
 ![Screenshot of Rootwork running on a real case](demo.png)
 
-90-second demo video: [link]
+90-second demo video: [watch on Google Drive](https://drive.google.com/file/d/1gqdAG1s02aGatjHP2cQgi-zlwH_SXuGw/view?usp=sharing)
 
 ## How it works
 
