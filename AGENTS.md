@@ -90,8 +90,10 @@ In scope:
    - **Gain uses round 1 only:** round 2 still runs for Rootwork learners to find their gaps, but it isn't counted in the gain.
    - **Baseline pre-test:** baseline learners take round 1 on its own before they study, the same way they take the post-test.
 
+Also in scope (added Dec 7, on request): the Roots page, with its knowledge-map scene (`genRootMap`, `sceneSvg`) and the per-class sorting into it (`classifyCourses`), styled like the rest of the app. Its model calls are logged as task `roots`.
+
 Out of scope until after the demo. Don't build these unless asked:
-the roots/knowledge-map scene (`genRootMap`, `sceneSvg`, `classifyCourses`), the SVG skill tree, spaced-review quizzes (`genReview`), the practice pool, "Try a similar question" follow-ups, lesson Q&A (`askLesson`), lesson flagging (`flagLesson`), `rewriteLesson`, learner-requested rechecks, the profile page, celebrations, activity stream and grade book. Keep the `step`/`nextReview` fields that `applyScores` writes so review can be added later.
+the SVG skill tree, spaced-review quizzes (`genReview`), the practice pool, "Try a similar question" follow-ups, lesson Q&A (`askLesson`), lesson flagging (`flagLesson`), `rewriteLesson`, learner-requested rechecks, the profile page, celebrations, activity stream and grade book. Keep the `step`/`nextReview` fields that `applyScores` writes so review can be added later.
 
 ## Commands
 

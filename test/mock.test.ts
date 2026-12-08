@@ -23,6 +23,43 @@ test("the mock's prompt openers still match the ported page", () => {
   }
 });
 
+test("the Roots prompts' openers still match the page, and the mock answers both", () => {
+  const page = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
+  for (const opener of ["Place each class below into a shared map of knowledge", "You are mapping one broad subject"]) {
+    assert.ok(page.includes("`" + opener), opener);
+    assert.ok(detectTask(opener + " ..."), opener);
+  }
+});
+
+test("Roots sorting gives each listed class a lineage, the shape classifyCourses expects", () => {
+  const out = replyJson(`Place each class below into a shared map of knowledge, so classes that rest on the same foundations share roots.
+
+No paths in use yet.
+
+CLASSES
+cabc123def: Time value of money (topic: Time value of money)
+cxyz789ghi: Bonds (topic: Bonds; goal: invest)
+
+For each class give "lineage"...`);
+  assert.deepEqual(out.map((x: any) => x.id), ["cabc123def", "cxyz789ghi"]);
+  for (const x of out) assert.ok(Array.isArray(x.lineage) && x.lineage.length >= 2 && x.lineage.every((l: unknown) => typeof l === "string"));
+});
+
+test("a Roots subject map puts every class in its field once, the shape genRootMap expects", () => {
+  const out = replyJson(`You are mapping one broad subject as a learner's "root system": ...
+
+SUBJECT: Finance
+CLASSES THEY'VE MADE IN IT
+cabc123def: Time Value of Money (field: Corporate Finance; 50% of skills known)
+cxyz789ghi: Budgets (field: Household Money; 0% of skills known)
+
+Lay out 3 to 5 fields...`);
+  assert.ok(Array.isArray(out.fields) && out.fields.length >= 3 && out.fields.length <= 6);
+  const placed = out.fields.flatMap((f: any) => f.topics.filter((t: any) => t.classId).map((t: any) => [f.name, t.classId]));
+  assert.deepEqual(placed.sort(), [["Corporate Finance", "cabc123def"], ["Household Money", "cxyz789ghi"]].sort());
+  for (const f of out.fields) for (const t of f.topics) assert.ok(typeof t.title === "string" && [1, 2, 3].includes(t.tier) && typeof t.summary === "string");
+});
+
 test("skill map has the shape buildMap expects", () => {
   const out = replyJson(mapPrompt());
   assert.equal(typeof out.title, "string");

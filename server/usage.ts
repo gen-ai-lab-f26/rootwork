@@ -29,7 +29,10 @@ const OPENERS: [string, string][] = [
   ["You are grading short answers", "grade"],
   ["You are writing one section of a textbook", "module"],
   ["You are a tutor writing a fresh quiz", "quiz"],
-  ["A learner asked for a second look", "recheck"]
+  ["A learner asked for a second look", "recheck"],
+  // The Roots page: sorting classes into the map of knowledge, and mapping one subject's fields.
+  ["Place each class below into a shared map of knowledge", "roots"],
+  ["You are mapping one broad subject", "roots"]
 ];
 
 export function taskOf(prompt: string): string {

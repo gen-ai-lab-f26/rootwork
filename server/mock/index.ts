@@ -4,14 +4,17 @@
 
 import { MAP, ROUND1, ROUND2, type MockQuestion } from "./fixtures.ts";
 
-export type MockTask = "map" | "pretest1" | "pretest2" | "grade";
+export type MockTask = "map" | "pretest1" | "pretest2" | "grade" | "roots" | "rootmap";
 export type MockResult = { ok: true; task: MockTask; text: string } | { ok: false; code: string };
 
 const OPENERS: [string, MockTask][] = [
   ["You are an expert curriculum designer", "map"],
   ["You are writing a diagnostic pre-test", "pretest1"],
   ["You are continuing an adaptive diagnostic pre-test", "pretest2"],
-  ["You are grading short answers", "grade"]
+  ["You are grading short answers", "grade"],
+  // The Roots page: sorting classes into the shared map of knowledge, and mapping one subject's fields.
+  ["Place each class below into a shared map of knowledge", "roots"],
+  ["You are mapping one broad subject", "rootmap"]
 ];
 
 export function detectTask(prompt: string): MockTask | null {
@@ -54,6 +57,35 @@ export function readTargets(prompt: string): { skillId: string; mode: "stretch" 
   }
   return out;
 }
+
+// Class lines like "c123abc: Title (topic: ...)" or "c123abc: Title (field: Corporate Finance; ...)".
+export function readClasses(prompt: string, header: string): { id: string; title: string; field: string | null }[] {
+  const block = prompt.split("\n" + header + "\n")[1];
+  if (!block) return [];
+  const out: { id: string; title: string; field: string | null }[] = [];
+  for (const line of block.split("\n")) {
+    if (!line.trim()) break;
+    const m = /^(c[0-9a-z]+): (.*?) \((.*)\)\s*$/.exec(line);
+    if (m) out.push({ id: m[1], title: m[2], field: /field: ([^;]+)/.exec(m[3])?.[1].trim() ?? null });
+  }
+  return out;
+}
+
+// A sample map of the finance subject, matching the mock skill map's roots (Finance > Corporate Finance).
+const ROOT_FIELDS: { name: string; topics: { title: string; tier: number; summary: string }[] }[] = [
+  { name: "Corporate Finance", topics: [
+    { title: "Capital Budgeting", tier: 2, summary: "Choosing which projects to fund using NPV, IRR and payback." },
+    { title: "Cost of Capital", tier: 2, summary: "Estimating what investors expect, and using it as a discount rate." },
+    { title: "Mergers and Acquisitions", tier: 3, summary: "How firms value and combine with other firms." }] },
+  { name: "Personal Finance", topics: [
+    { title: "Budgeting and Saving", tier: 1, summary: "Planning spending and building an emergency fund." },
+    { title: "Loans and Credit", tier: 1, summary: "How interest, APR and credit scores shape borrowing." },
+    { title: "Retirement Planning", tier: 2, summary: "Saving early, compounding and tax-advantaged accounts." }] },
+  { name: "Investments", topics: [
+    { title: "Stocks and Bonds", tier: 1, summary: "What each asset is and how its price is set." },
+    { title: "Risk and Return", tier: 2, summary: "Diversification and the trade-off between risk and reward." },
+    { title: "Portfolio Theory", tier: 3, summary: "Building efficient portfolios from many assets." }] }
+];
 
 interface GradeItem { id: string; question: string; rubric: string[]; modelAnswer: string; learnerAnswer: string }
 
@@ -118,6 +150,25 @@ export function mockReply(prompt: string, role: "writer" | "checker" = "writer")
   if (!task) return { ok: false, code: "mock_unsupported" };
 
   if (task === "map") return { ok: true, task, text: JSON.stringify(MAP) };
+
+  if (task === "roots") {
+    const classes = readClasses(prompt, "CLASSES");
+    if (!classes.length) return { ok: false, code: "bad_shape" };
+    return { ok: true, task, text: JSON.stringify(classes.map(c => ({ id: c.id, lineage: MAP.roots }))) };
+  }
+
+  if (task === "rootmap") {
+    // Every class the prompt lists appears once, in its own field, the way the real prompt requires.
+    const classes = readClasses(prompt, "CLASSES THEY'VE MADE IN IT");
+    const fields = ROOT_FIELDS.map(f => ({ name: f.name, topics: f.topics.map(t => ({ ...t, classId: null as string | null })) }));
+    for (const c of classes) {
+      const fname = c.field && c.field !== "unknown" ? c.field : fields[0].name;
+      let f = fields.find(x => x.name.toLowerCase() === fname.toLowerCase());
+      if (!f) { f = { name: fname, topics: [] }; fields.unshift(f); }
+      f.topics.unshift({ title: c.title, tier: 1, summary: "Your class.", classId: c.id });
+    }
+    return { ok: true, task, text: JSON.stringify({ fields }) };
+  }
 
   if (task === "pretest1") {
     const ids = readSkillIds(prompt);

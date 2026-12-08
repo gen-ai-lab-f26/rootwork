@@ -61,8 +61,9 @@ Log as you go. A check you ran beats a check you planned. Never invent a result,
 - **Settings only reach what's written next.** A new goal, depth or session length changes lessons and quizzes written after it. Lessons already written stay as they were, and the skill map isn't rebuilt, so a much narrower goal can still leave skills you'd want to remove by hand.
 - **Some choices live in one browser.** Whether the welcome page has been seen and whether the side menu is pinned are saved in the browser, not with the learner's classes.
 - **Older classes keep their held answers.** Answers that were held for a check before this change, and never confirmed, now count as "Not counted". They stay out of mastery and aren't regraded.
-- **Some out-of-scope buttons still show inside a class**: Ask about this lesson, flagging a lesson, "Try a similar question" and "Recheck this grade". They work and they call the model, which adds cost outside the core loop. I only hid the Practice, Roots and About me menu items; their pages still open if you type the address.
+- **Some out-of-scope buttons still show inside a class**: Ask about this lesson, flagging a lesson, "Try a similar question" and "Recheck this grade". They work and they call the model, which adds cost outside the core loop. I only hid the Practice and About me menu items; their pages still open if you type the address.
 - **Lessons don't work in mock mode.** Mock mode only covers the skill map, the pre-test and grading, including the second grading. To check lessons, my click-throughs stub the model's reply in the browser.
+- **Roots calls aren't counted per class.** The sorting call and the subject map can cover several classes at once, so they're logged without a class id. `npm run cost` lists them as `roots` under "(no class)", and `npm run cost -- <class id>` doesn't include them.
 - **Classes live in one browser.** Each browser gets a random learner id, so a tester who switches devices starts over.
 
 ## 6. Next steps
@@ -322,4 +323,67 @@ The page redraws itself often, so these animations are timed from when the page 
 **What I didn't check:**
 - I only looked at this in Chrome, in mock mode, on my laptop. I didn't check Safari or Firefox, a touch screen, or a screen reader.
 - The screenshots are in mock mode, so the class is the mock's sample topic.
+
+### Step 6, Dec 7: class header chips, a settings note, and Roots back in the app's style
+
+**Class header:** the "WORKING KNOWLEDGE · 10-MIN SESSIONS" line above the title is gone. Depth and session length are now small chips next to the progress number. The goal line stays under the title.
+
+**Settings:** under depth and session length, a note says "Applies to lessons you haven't started. Your skill map and scores stay as they are."
+
+**Roots is back.**
+- **Links:** "Roots" is in the side menu again, and the "Your Roots" preview card is back on Home, under the Continue card.
+- **Sorting:** `classifyCourses` runs again when the page loads, for classes without a place in the root system.
+  - Each class is tried once per visit, so a failed reply can't call the model over and over.
+  - A class whose skill map is still being built is skipped, since the map's reply places it. My first real run showed one wasted sorting call while a new class's map was being written, so I added this.
+- **Cost:** the server labels both Roots prompts (the sorting and the subject map) as task `roots`, and `npm run cost` lists `roots` as its own step.
+- **Mock mode** now answers both Roots prompts. Sorting places every listed class under Finance > Corporate Finance. The subject map is a finance sample with every listed class in its own field.
+- **No prompt changed.** AGENTS.md now lists the Roots page as in scope.
+
+**The restyle** changes styling only. The scene's layout, zooming into a subject, the detail panel and the class emblems work as before. The new CSS is one block at the end of the stylesheet:
+- **Colors:** the scene's own palette (silver lines, night sky, glow filters) now comes from the app's color tokens, so light and dark mode follow the rest of the app.
+- **Type and buttons:** headings in Newsreader, labels in Source Sans 3, the app's kicker style and accent rule. The detail panel is a plain card, and its buttons look like the app's.
+- **Removed:** the stars, spinning rings, drifting mist, flowing veins, click ripple and fog blotches.
+- **Class circles are flat:** each emblem's letter circle is a solid fill in the class color, with no gloss gradient, see-through fill or sheen rim. The ring, progress arc, letter and hover and selected effects are unchanged. I checked the computed styles on the real class's emblem: the gloss and rim are hidden and the fill is fully opaque.
+- **Motion:** emblems rise in gently, like Home. With reduced motion, nothing in the scene animates or transitions.
+
+**Automated checks** (`npm run check`, Dec 7): the TypeScript check passed, and all 42 tests passed with 0 failures. The 3 new tests check that:
+- the two Roots prompts' first lines still match the page, and the mock recognizes them
+- the mock's sorting reply has the shape `classifyCourses` expects
+- the mock's subject map puts every class in its own field once, in the shape `genRootMap` expects
+
+The cost test also checks that both Roots prompts are labeled `roots`.
+
+**Mock click-through** (Dec 7, headless Chrome at 1280 px, scripted). All 26 checks passed, with no browser errors:
+- **Header and settings:** no kicker, the chips read "Working knowledge" and "20-min sessions", and the settings note shows.
+- **Sorting:** I removed a class's place by hand and reloaded. Sorting ran on its own and placed it again.
+- **Links:** the side menu and the Home preview both open Roots.
+- **Look:**
+  - The scene sits on the app's surface color with 14 px corners, headings are in Newsreader, and field labels are in Source Sans 3.
+  - No stars or rings, and once it has grown in, nothing in it keeps moving.
+- **How it works:**
+  - Selecting the root zooms in, the subject map's three fields appear, and the detail panel is a plain card.
+  - Selecting the class emblem shows its progress and an Open class button. Selecting a field label shows its classes and ideas.
+  - Back zooms out.
+- **Reduced motion:** no animations or transitions anywhere in the scene, before or after zooming in.
+
+I also re-ran the Step 5 click-through, since Home changed: all 62 checks still pass. A request count while creating a class in mock mode showed only the skill-map call, with no sorting call.
+
+**One real class** (Dec 7, `anthropic/claude-opus-5.5`, a scratch database on my laptop): "How vaccines train the immune system", with the goal "To understand vaccine news".
+- The skill map placed it under Biology > Immunology > Vaccinology (13 skills).
+- I removed that place by hand and reloaded, and sorting placed it the same way.
+- Zooming into Biology wrote a subject map with five fields: Immunology, Cell and Molecular Biology, Microbiology, Genetics and Evolution, and Human Physiology. The class sits under Immunology.
+- No browser errors.
+
+The run made four calls, all logged in `data/usage.jsonl`. One was the wasted sorting call that led to the fix above.
+
+| Call | Task | Tokens in / out | Cost | Time |
+| --- | --- | --- | --- | --- |
+| Sorting during the map (wasted; now skipped) | roots | 240 / 49 | $0.0019 | 1.9 s |
+| Skill map | map | 494 / 1,130 | $0.0246 | 10.1 s |
+| Sorting after the reload | roots | 242 / 44 | $0.0018 | 2.6 s |
+| Subject map | roots | 396 / 1,070 | $0.0230 | 9.1 s |
+
+That's $0.051 in total, of which $0.027 is Roots. `npm run cost` lists the three `roots` calls under "(no class)" (see Known limits).
+
+**Not checked:** I only looked at the real class in Chrome, with one class in one subject. I didn't try several subjects at once or a class with progress.
 

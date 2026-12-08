@@ -43,5 +43,7 @@ test("taskOf names each step from the prompt's first line", () => {
   assert.equal(taskOf("  You are grading short answers for someone..."), "grade");
   assert.equal(taskOf("You are writing one section of a textbook, plus practice"), "module");
   assert.equal(taskOf("You are a tutor writing a fresh quiz for a learner"), "quiz");
+  assert.equal(taskOf("Place each class below into a shared map of knowledge, so classes..."), "roots");
+  assert.equal(taskOf("You are mapping one broad subject as a learner's \"root system\""), "roots");
   assert.equal(taskOf("Hello"), "other");
 });

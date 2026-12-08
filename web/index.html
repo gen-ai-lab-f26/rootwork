@@ -571,6 +571,9 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
 .hero-prog { min-width: 200px; display: flex; flex-direction: column; gap: 6px; }
 .hp-num { font-family: var(--font-display); font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
 .hp-num span { font-size: 18px; color: var(--muted); }
+.hp-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.hp-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip-s { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
 .tabs { border-bottom: 1px solid var(--line); }
 .tabs a.on { color: var(--ink); border-bottom-color: var(--accent); }
 .ficon { box-shadow: none; }
@@ -856,6 +859,87 @@ main:has(.roots-page) { padding-top: 16px; padding-bottom: 16px; }
 @keyframes draw { from { stroke-dashoffset: 1; } }
 @keyframes sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-3deg); } }
 @keyframes leaf { from { transform: scale(0); } }
+/* Roots restyle (Step 6): the scene keeps its layout and behavior, but takes the app's look. Its own palette
+   (silver lines, night sky, glows) maps onto the app's color tokens, so light and dark follow the rest of the app.
+   The selector repeats .scene to outrank the scene's older theme blocks. */
+:root .scene.scene.scene, :root .mini-wrap.mini-wrap.mini-wrap {
+  --gold: var(--muted); --gold-hi: var(--accent); --ink-hi: var(--ink); --label-hi: var(--accent); --uimuted: var(--muted); --hint: var(--muted);
+  --bg-scene: var(--surface); --scene-shadow: var(--shadow); --frame: transparent; --vig: transparent; --title-glow: none;
+  --ab0: var(--bg); --ab1: var(--surface); --deep0: var(--surface-2); --deep1: color-mix(in srgb, var(--surface-2) 55%, var(--bg)); --deep2: var(--bg);
+  --w0: color-mix(in srgb, var(--bark) 70%, var(--surface)); --w1: var(--bark); --w2: color-mix(in srgb, var(--bark) 65%, var(--accent)); --w3: color-mix(in srgb, var(--accent) 80%, var(--bg));
+  --hz: var(--line); --mist0: color-mix(in srgb, var(--bg) 70%, transparent); --mist1: color-mix(in srgb, var(--bg) 25%, transparent);
+  --dawn0: var(--accent-soft); --dawn1: var(--accent); --mini-glow: transparent;
+  --rim: color-mix(in srgb, var(--accent) 75%, var(--ink)); --rim-hi: var(--accent); --aura: var(--accent); --vein: var(--surface); --seed: var(--surface);
+  --name: var(--ink); --name-stroke: var(--surface);
+  --tagbg: var(--surface); --tagbg-hi: var(--surface); --tagline: var(--line); --tagtext: var(--ink); --tagsel: var(--accent);
+  --ebase: var(--surface); --halo-stroke: var(--surface);
+  --backbg: var(--surface); --panelline: var(--hair); --rowbg: transparent; --rowline: var(--hair); --rowhover: var(--accent-soft);
+}
+.scene { border: 1px solid var(--hair); border-radius: var(--radius); }
+.scene::before, .scene::after, .scene .stars, .scene .astro, .scene .ripple, .scene .fog { display: none; }
+/* Overlay text: the app's kickers, headings and rule */
+.sui-kicker, .gp-kicker, .gp-sec, .gp-tier, .sui-hint { font-size: 11px; letter-spacing: .14em; font-weight: 600; color: var(--muted); opacity: 1; }
+.sui-over h2, .sui-focus h2 { font-size: clamp(28px, 3.4vw, 38px); }
+.sui-rule, .gp-rule, .gp-inner .gp-rule { height: 2px; width: 32px; margin: 10px 0 12px; background: var(--accent); border-radius: 2px; }
+.sui-rule i, .gp-rule i { display: none; }
+.sui-back { width: 40px; height: 40px; background: var(--surface); color: var(--ink); border: 1px solid var(--hair); box-shadow: var(--shadow); }
+.sui-back:hover { transform: none; background: var(--accent-soft); box-shadow: var(--shadow); }
+/* The detail panel is a regular card */
+.gp-inner { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--ink); }
+.gp-inner h3 { font-size: 26px; color: var(--ink); }
+.gp-row { border: 0; border-top: 1px solid var(--hair); border-radius: 0; margin: 0; padding: 11px 4px; }
+.gp-row.link:hover { background: var(--accent-soft); transform: none; border-color: var(--hair); }
+.gp-dot { width: 10px; height: 10px; border-radius: 50%; transform: none; box-shadow: none; }
+.gp-val { color: var(--accent); }
+.gp-muted { font-size: 14px; }
+.gp-stats div { background: var(--surface-2); border: 0; border-radius: 10px; }
+.gp-stats b { color: var(--ink); }
+.gp-stats span { letter-spacing: .1em; font-weight: 600; }
+.gp-busy .spin { border-color: var(--accent); border-right-color: transparent; }
+.gbtn { min-width: 0; padding: 8px 18px; font-weight: 600; background: var(--accent); color: var(--accent-ink); box-shadow: none; border: 1px solid var(--accent); }
+.gbtn:hover { filter: brightness(1.06); box-shadow: 0 6px 16px var(--accent-soft); }
+.gbtn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.gbtn.ghost:hover { background: var(--surface-2); }
+/* Scene art: flat app colors instead of glows */
+.scene .hdia, .scene .seed, .scene .fieldtag.sel, .scene .e-prog, .scene .rootname, .scene .vein { filter: none; }
+#rootFill stop:nth-child(1) { stop-color: var(--accent); stop-opacity: .3; }
+#rootFill stop:nth-child(2) { stop-color: var(--accent); stop-opacity: .16; }
+#rootFill stop:nth-child(3) { stop-color: var(--accent); stop-opacity: .04; }
+.scene .rootshape { stroke: color-mix(in srgb, var(--accent) 45%, transparent); }
+.scene .hdia { fill: var(--surface); }
+.scene .rootname { font-style: normal; font-size: 46px; stroke-width: 8px; }
+.scene .vein { animation: none; stroke-dasharray: 2 18; opacity: .5; }
+.scene .rootgroup.focused .vein { opacity: .8; }
+.scene .mist.m0, .scene .mist.m1, .scene .mist.m2, .scene .astro .astro-spin { animation: none; }
+.scene:not(.focusing) .rootgroup:hover > .aura, .scene:not(.focusing) .rootgroup:focus-visible > .aura { opacity: .18; }
+.scene .fieldtag text { font-family: var(--font-body); font-weight: 700; letter-spacing: .1em; }
+.scene .fieldtag .tdia { fill: var(--accent); }
+.scene .fieldtag:hover path, .scene .fieldtag.sel path { stroke-width: 2.5; }
+.scene .halo { opacity: .12; }
+.scene .node-g:hover .halo, .scene .node-g.sel .halo { opacity: .3; }
+/* The class circle itself is flat: a solid fill in the class color, with no gloss gradient, see-through fill or sheen rim. */
+.scene .emblem > circle[fill="url(#emShine)"], .scene .emblem > .e-in { display: none; }
+.scene .emblem > circle[opacity] { opacity: 1; filter: none; }
+.scene .e-ring { stroke: var(--line); }
+.scene .e-in { stroke: color-mix(in srgb, var(--surface) 40%, transparent); }
+.scene .e-track { stroke: var(--surface-2); stroke-width: 3.5; }
+.scene .e-prog { stroke: var(--good); }
+.scene .dia { fill: var(--accent); }
+.scene .e-init { fill: #fff; }
+.scene .node-g:hover .e-outer, .scene .node-g.sel .e-outer { transform: none; }
+.scene .selring circle { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 8; }
+.scene .node-g.sel .selring { animation: none; }
+.scene .nlabel { font-size: 30px; stroke-width: 8px; }
+.scene .nsub { fill: var(--muted); font-family: var(--font-body); font-weight: 600; letter-spacing: .1em; }
+/* Motion: the same gentle rise and fade as Home and the welcome page */
+.scene .reveal { transform: translateY(10px); transform-origin: 0 0; transition: opacity .5s ease var(--d), transform .6s cubic-bezier(.2,.8,.2,1) var(--d); }
+.scene .emblem { transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.scene .node-g:hover .emblem, .scene .node-g:focus-visible .emblem { transform: scale(1.04); }
+@keyframes emerge { from { opacity: 0; transform: translateY(14px); } }
+.roots-preview .mini-wrap { border-radius: 10px; margin: 14px 0 16px; min-height: 150px; max-height: 190px; }
+@media (prefers-reduced-motion: reduce) {
+  .scene, .scene *, .scene-ui *, .roots-preview { animation: none !important; transition: none !important; }
+}
 </style>
 </head>
 <body>
@@ -1854,8 +1938,12 @@ function lineagePaths() {
 }
 async function classifyCourses() {
   if (S.classifying || !S.sample) return;
-  const todo = Object.values(S.courses).filter(c => !Array.isArray(c.lineage));
+  // Each class is tried once per visit, so a failed reply doesn't call the model again on every update.
+  // A class whose skill map is still being built is skipped: the map's reply places it.
+  const tried = (S.classifyTried ||= new Set());
+  const todo = Object.values(S.courses).filter(c => !Array.isArray(c.lineage) && c.status !== "mapping" && !tried.has(c.id));
   if (!todo.length) return;
+  todo.forEach(c => tried.add(c.id));
   S.classifying = true;
   const paths = lineagePaths();
   const prompt = `Place each class below into a shared map of knowledge, so classes that rest on the same foundations share roots.
@@ -2497,7 +2585,7 @@ function rail(r) {
   // At rest only the icons and class letters show; hovering or tabbing into it widens it over the page.
   const link = (href, on, ic, label) => `<a href="${href}" class="${on ? "on" : ""}"${on ? ' aria-current="page"' : ""}><span class="ri">${ic}</span><span class="rl">${label}</span></a>`;
   const classes = cs.length ? cs.map(c => link(`#c-${c.id}-stream`, r.cid === c.id, "", esc(c.title)).replace('<span class="ri"></span>', `<span class="ri dot" style="background:${colorOf(c)}">${esc((c.title || "?").trim()[0].toUpperCase())}</span>`)).join("") : `<div class="small muted rl" style="padding:4px 12px">No classes yet</div>`;
-  return `<nav class="rail" aria-label="Classes">${link("#", r.view === "home", I.home, "Home")}${link("#new", r.view === "new", I.plus, "New class")}<hr><div class="label">Enrolled</div>${classes}<button class="rail-pin" id="rail-pin" data-action="rail-pin" aria-pressed="${!!S.railPin}"><span class="ri">${I.pin}</span><span class="rl">Keep menu open</span></button></nav>`;
+  return `<nav class="rail" aria-label="Classes">${link("#", r.view === "home", I.home, "Home")}${link("#new", r.view === "new", I.plus, "New class")}${link("#roots", r.view === "roots" || r.view === "root", I.roots, "Roots")}<hr><div class="label">Enrolled</div>${classes}<button class="rail-pin" id="rail-pin" data-action="rail-pin" aria-pressed="${!!S.railPin}"><span class="ri">${I.pin}</span><span class="rl">Keep menu open</span></button></nav>`;
 }
 function view(r) {
   if (isWelcome(r)) return viewWelcome();
@@ -2534,7 +2622,7 @@ function viewHome() {
   }
   const skills = cs.flatMap(c => c.skills || []), known = skills.filter(s => status(s.mastery) === "known").length, due = cs.reduce((t, c) => t + dueSkills(c).length, 0);
   const stats = `${cs.length} class${cs.length > 1 ? "es" : ""} · ${known} skill${known === 1 ? "" : "s"} at Know it${due ? ` · ${due} review${due > 1 ? "s" : ""} due` : ""}`;
-  return hero(stats) + continueHome(cs) + `<div class="page-head enter" style="margin-top:36px;--i:5"><div><div class="kicker">Enrolled</div><h1>Your classes</h1></div><a class="btn primary" href="#new">${I.plus}New class</a></div><div class="grid">${cs.map((c, i) => courseCard(c, i)).join("")}</div>`;
+  return hero(stats) + continueHome(cs) + `<div class="enter" style="--i:5;margin-top:14px">${rootsPreview(cs)}</div><div class="page-head enter" style="margin-top:36px;--i:6"><div><div class="kicker">Enrolled</div><h1>Your classes</h1></div><a class="btn primary" href="#new">${I.plus}New class</a></div><div class="grid">${cs.map((c, i) => courseCard(c, i)).join("")}</div>`;
 }
 // A quiet root system: a sprout above the soil, roots that grow down and branch, and skill buds at the tips.
 // It draws itself in once when the page opens (--enter); with reduced motion it is simply there.
@@ -2617,7 +2705,7 @@ function rootsMini() {
 }
 function courseCard(c, i = 0) {
   const total = (c.skills || []).length, known = (c.skills || []).filter(s => status(s.mastery) === "known").length, due = dueSkills(c).length;
-  return `<article class="card ccard enter" style="--c:${colorOf(c)};--i:${6 + i}"><div class="cc-top">${ringEmblem(c, 52, 6 + i)}<div class="grow"><div class="kicker">${esc({ overview: "Overview", working: "Working", deep: "Deep" }[c.depth] || "Working")} · ${esc(c.minutes)} min</div><h2><a href="#c-${c.id}-stream">${esc(c.title)}</a></h2></div>${total ? `<div class="cc-pct" aria-label="${pct(known / total)}% of skills at Know it">${pct(known / total)}<span>%</span></div>` : ""}</div><div class="rule"><i></i></div><div class="cbody"><div class="next">${nextText(c)}</div>${total ? `<div class="row small muted" style="justify-content:space-between;margin-top:6px"><span>${known} of ${total} skills at Know it</span>${due ? `<span class="pill shaky">${due} to review</span>` : ""}</div>` : ""}</div><div class="cfoot"><a class="btn ghost sm" href="#c-${c.id}-classwork">Classwork</a><a class="btn ghost sm" href="#c-${c.id}-skills">Skill tree</a><a class="btn ghost sm" href="#c-${c.id}-settings">Settings</a></div></article>`;
+  return `<article class="card ccard enter" style="--c:${colorOf(c)};--i:${7 + i}"><div class="cc-top">${ringEmblem(c, 52, 7 + i)}<div class="grow"><div class="kicker">${esc({ overview: "Overview", working: "Working", deep: "Deep" }[c.depth] || "Working")} · ${esc(c.minutes)} min</div><h2><a href="#c-${c.id}-stream">${esc(c.title)}</a></h2></div>${total ? `<div class="cc-pct" aria-label="${pct(known / total)}% of skills at Know it">${pct(known / total)}<span>%</span></div>` : ""}</div><div class="rule"><i></i></div><div class="cbody"><div class="next">${nextText(c)}</div>${total ? `<div class="row small muted" style="justify-content:space-between;margin-top:6px"><span>${known} of ${total} skills at Know it</span>${due ? `<span class="pill shaky">${due} to review</span>` : ""}</div>` : ""}</div><div class="cfoot"><a class="btn ghost sm" href="#c-${c.id}-classwork">Classwork</a><a class="btn ghost sm" href="#c-${c.id}-skills">Skill tree</a><a class="btn ghost sm" href="#c-${c.id}-settings">Settings</a></div></article>`;
 }
 // The welcome page: shown once per browser in place of Home, and any time from the footer link.
 function viewWelcome() {
@@ -2653,8 +2741,10 @@ function viewProfile() {
 function courseHero(c, tab) {
   const tabs = [["stream", "Overview"], ["classwork", "Classwork"], ["skills", "Skill tree"], ["grades", "Grades"], ["settings", I.gear + "Settings"]];
   const total = (c.skills || []).length, known = (c.skills || []).filter(s => status(s.mastery) === "known").length;
-  const prog = total ? `<div class="hero-prog"><div class="hp-num">${known}<span> / ${total}</span></div><div class="small muted">skills known</div><div class="bar known"><i style="width:${Math.max(2, Math.round(100 * known / total))}%"></i></div></div>` : "";
-  return `<header class="hero" style="--c:${colorOf(c)}"><div><div class="kicker">${esc({ overview: "Overview", working: "Working knowledge", deep: "Deep" }[c.depth] || "Working knowledge")} · ${esc(c.minutes)}-min sessions</div><h1>${esc(c.title)}</h1><p>${esc(c.goal || c.topic)}</p></div>${prog}</header><nav class="tabs" aria-label="Class sections">${tabs.map(([k, l]) => `<a href="#c-${c.id}-${k}" class="${tab === k ? "on" : ""}">${l}</a>`).join("")}</nav>`;
+  // Depth and session length sit as chips next to the progress number.
+  const chips = `<div class="hp-chips"><span class="chip-s">${esc({ overview: "Overview", working: "Working knowledge", deep: "Deep" }[c.depth] || "Working knowledge")}</span><span class="chip-s">${esc(c.minutes)}-min sessions</span></div>`;
+  const prog = `<div class="hero-prog">${total ? `<div class="hp-top"><div class="hp-num">${known}<span> / ${total}</span></div>${chips}</div><div class="small muted">skills known</div><div class="bar known"><i style="width:${Math.max(2, Math.round(100 * known / total))}%"></i></div>` : chips}</div>`;
+  return `<header class="hero" style="--c:${colorOf(c)}"><div><h1>${esc(c.title)}</h1><p>${esc(c.goal || c.topic)}</p></div>${prog}</header><nav class="tabs" aria-label="Class sections">${tabs.map(([k, l]) => `<a href="#c-${c.id}-${k}" class="${tab === k ? "on" : ""}">${l}</a>`).join("")}</nav>`;
 }
 function viewCourse(c, tab) {
   const body = tab === "classwork" ? tabClasswork(c) : tab === "skills" ? tabSkills(c) : tab === "grades" ? tabGrades(c) : tab === "settings" ? tabSettings(c) : tabStream(c);
@@ -2739,6 +2829,7 @@ function tabSettings(c) {
 <label class="field" for="st-goal">Why are you learning it? <span class="hint">A goal changes what gets taught: "to follow Fed coverage" and "to pass an exam" make different lessons.</span><textarea id="st-goal" data-f="${k}|goal" rows="2">${esc(d("goal"))}</textarea></label>
 <fieldset style="border:0;padding:0;margin:0" class="stack"><legend style="font-weight:600;font-size:14px;margin-bottom:6px">How deep?</legend><div class="seg">${Object.entries(DEPTHS).map(([key, v]) => `<label for="st-depth-${key}"><input type="radio" name="st-depth" id="st-depth-${key}" value="${key}" data-f="${k}|depth" ${d("depth") === key ? "checked" : ""}><span><b>${esc(v.label)}</b><span class="small muted">${esc(v.hint)}</span></span></label>`).join("")}</div></fieldset>
 <label class="field" for="st-min">Time per study session<select id="st-min" data-f="${k}|minutes">${mins.map(m => `<option value="${m}" ${String(d("minutes")) === String(m) ? "selected" : ""}>${m} minutes</option>`).join("")}</select></label>
+<p class="small muted" style="margin:-6px 0 0">Applies to lessons you haven't started. Your skill map and scores stay as they are.</p>
 ${errBox(k)}<div class="row"><button type="submit" class="btn primary">Save changes</button></div></form>`;
   return `<div class="settings stack">${details}${settingsSkills(c)}${settingsDelete(c)}</div>`;
 }
@@ -3285,7 +3376,7 @@ document.addEventListener("click", e => {
       break;
     case "root-refresh": delete S.errors["rootmap:" + b.dataset.slug]; genRootMap(b.dataset.slug); break;
     case "start-topic": setDraft("newc", "topic", b.dataset.title); setDraft("newc", "goal", `Grow my ${b.dataset.field} roots further`); saveDraftSoon("newc"); go("new"); break;
-    case "classify": delete S.errors.roots; classifyCourses(); break;
+    case "classify": delete S.errors.roots; S.classifyTried = null; classifyCourses(); break;
     case "theme": setTheme(curTheme() === "dark" ? "light" : "dark"); break;
     case "prac-gen": genPractice(); break;
     case "prac-submit": submitPractice(); break;
@@ -3337,7 +3428,8 @@ render();
   db.collection("courses").onSnapshot(snap => {
     const next = {}; snap.docs.forEach(d => { if (d.exists) next[d.id] = clone(d.data()); });
     S.courses = next; S.loaded = true; render();
-    // Roots sorting (classifyCourses) is out of scope for Dec 8, so it no longer runs on its own at boot.
+    // Classes without a place in the root system (made before the skill map placed them) are sorted in the background.
+    classifyCourses();
   }, err => { S.loaded = true; S.dbError = err && err.code === "revoked" ? "Saving stopped working in this view. Reload the page." : "Couldn't load your saved classes. Reload the page to try again."; render(); });
   render();
 })();
