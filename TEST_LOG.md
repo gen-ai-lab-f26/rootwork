@@ -399,7 +399,7 @@ That's $0.051 in total, of which $0.027 is Roots. `npm run cost` lists the three
 **Side menu:** the order is now Home, Roots, New class, then the class list.
 
 **The welcome page is now a short scroll story** with much less text (66 words in all). It uses SVG and CSS only, with no new libraries:
-- **Intro:** an old oak grows up out of the ground. The trunk rises, then heavy limbs grow outward and split into branches, and the leaves fill in, about 2.5 seconds in all. Then "Rootwork" and "Learn only what you're missing." fade in, with a gentle "Scroll ↓" cue.
+- **Intro:** an old oak grows up out of the ground. The trunk rises, then heavy limbs grow outward and split into branches, and the leaves fill in, about 2.5 seconds in all. Then "Rootwork" and "Grow deep roots." fade in, with a gentle "Scroll ↓" cue.
 - **Below the ground:** as you scroll, the roots grow down. Three short beats appear once the roots reach their colored skill dots: "Find your gaps", "Learn only what's missing" and "Watch your roots grow". Scrolling back up hides them again.
 - **End:** one line explains the idea: "Each root is a skill. Foundational skills grow deepest, and the color shows how well you know it." Under it are the three status colors (New to you, Shaky, Know it) and a "Start learning →" button.
 - **Small screens:** the beats become small cards that sit just below their skill dots.
