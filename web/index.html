@@ -803,25 +803,18 @@ main:has(.roots-page) { padding-top: 16px; padding-bottom: 16px; }
 .ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 4; }
 .ring-fg { fill: none; stroke: var(--good); stroke-width: 4; stroke-linecap: round; }
 .cc-top .ring-emb { margin: -8px 0 -8px -8px; }
-.cc-pct { font-family: var(--font-display); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
-.cc-pct span { font-size: 13px; color: var(--muted); font-family: var(--font-body); font-weight: 600; margin-left: 2px; }
+/* Class cards: the title gets the space beside the ring (up to 3 lines), the percentage sits in the stats line,
+   and the links line up along the bottom of every card in a row. */
+.ccard .cc-top { align-items: flex-start; }
+.cc-head { flex: 1; min-width: 0; padding-top: 4px; }
+.ccard .cc-top h2 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.2; }
+.ccard .cbody { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.cc-stats { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.cc-stats b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.ccard .cfoot { justify-content: flex-start; gap: 4px; }
+.ccard .cfoot .btn { padding-left: 8px; padding-right: 8px; }
+.ccard .cfoot .btn:first-child { margin-left: -8px; }
 
-/* Welcome page */
-.welcome { max-width: 1080px; margin: 0 auto; padding: 8px 0 24px; }
-.wl-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 32px; align-items: center; min-height: 380px; }
-.wl-hero h1 { font-size: clamp(38px, 5.6vw, 62px); line-height: 1.05; margin: 10px 0 16px; }
-.wl-hero h1 em { font-style: italic; color: var(--accent); }
-.wl-hero .lead { font-size: 18px; color: var(--muted); max-width: 52ch; margin: 0 0 24px; }
-.btn.big { padding: 12px 26px; font-size: 16px; }
-.wl-art { max-width: 380px; justify-self: center; width: 100%; }
-@media (max-width: 760px) { .wl-hero { grid-template-columns: 1fr; } .wl-art { max-width: 260px; order: -1; } }
-.wl-steps { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-@media (max-width: 860px) { .wl-steps { grid-template-columns: 1fr; } }
-.wl-steps li { padding: 22px; display: flex; flex-direction: column; gap: 8px; }
-.wl-steps h3 { font-size: 21px; }
-.wl-steps p { margin: 0; color: var(--muted); }
-.wl-n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-weight: 700; font-size: 17px; margin-bottom: 4px; }
-.wl-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; color: var(--muted); font-size: 13px; }
 
 /* Class settings */
 .settings { max-width: 760px; }
@@ -939,6 +932,74 @@ main:has(.roots-page) { padding-top: 16px; padding-bottom: 16px; }
 .roots-preview .mini-wrap { border-radius: 10px; margin: 14px 0 16px; min-height: 150px; max-height: 190px; }
 @media (prefers-reduced-motion: reduce) {
   .scene, .scene *, .scene-ui *, .roots-preview { animation: none !important; transition: none !important; }
+}
+/* Welcome scroll story: an oak grows from the ground, then its roots grow down as you scroll. SVG and CSS only;
+   layoutStory() sizes it (--s), and paintStory() sets --p (0 to 1) and marks what the roots have reached with .on. */
+.btn.big { padding: 12px 26px; font-size: 16px; }
+.story { --p: 0; --s: .9; margin: -24px calc(-1 * clamp(16px, 3vw, 40px)) -64px; overflow: hidden;
+  --wood: color-mix(in srgb, var(--bark) 55%, var(--ink)); --wood-2: color-mix(in srgb, var(--wood) 80%, #000);
+  --lf1: color-mix(in srgb, var(--accent) 80%, #000); --lf2: var(--accent); --lf3: color-mix(in srgb, var(--accent) 50%, var(--bark)); --lf4: var(--bark); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .story { --wood: color-mix(in srgb, var(--bark) 70%, var(--surface)); --lf1: color-mix(in srgb, var(--bark) 48%, var(--surface)); --lf2: color-mix(in srgb, var(--bark) 75%, var(--surface)); --lf3: var(--bark); --lf4: var(--accent); }
+}
+:root[data-theme="dark"] .story { --wood: color-mix(in srgb, var(--bark) 70%, var(--surface)); --lf1: color-mix(in srgb, var(--bark) 48%, var(--surface)); --lf2: color-mix(in srgb, var(--bark) 75%, var(--surface)); --lf3: var(--bark); --lf4: var(--accent); }
+.st-intro { position: relative; z-index: 1; height: calc(100svh - 60px); min-height: 540px; display: flex; flex-direction: column; align-items: center; padding: clamp(14px, 3vh, 28px) 20px 0; border-bottom: 2px solid var(--line); }
+.st-copy { text-align: center; flex: none; }
+.st-copy h1 { font-size: clamp(40px, 6.2vw, 72px); line-height: 1; letter-spacing: -.01em; }
+.st-copy p { margin: 8px 0 0; font-family: var(--font-display); font-size: clamp(18px, 2.2vw, 24px); color: var(--muted); font-style: italic; }
+.st-cue { margin-top: 12px; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.st-cue span { font-size: 18px; letter-spacing: 0; }
+.st-tree { flex: 1 1 0; min-height: 0; width: calc(100% + 40px); margin: 12px -20px 0; display: block; overflow: visible; }
+.st-tree .wd, .st-roots .wd { fill: none; stroke: var(--wood); stroke-linecap: round; stroke-dasharray: 1 2; }
+.st-tree .wd { stroke-dashoffset: 0; }
+.st-tree .bark path { fill: none; stroke: var(--wood-2); stroke-linecap: round; }
+.st-tree .l1 { fill: var(--lf1); } .st-tree .l2 { fill: var(--lf2); } .st-tree .l3 { fill: var(--lf3); } .st-tree .l4 { fill: var(--lf4); }
+.st-soil { position: relative; background: linear-gradient(var(--surface-2), color-mix(in srgb, var(--surface-2) 86%, #000)); padding: 0 20px; }
+.st-roots { display: block; width: calc(1000px * var(--s)); max-width: none; height: calc(1400px * var(--s)); margin-left: calc(50% - 500px * var(--s)); overflow: hidden; }
+.st-roots .wd { stroke-dashoffset: calc(1.001 - clamp(0, (var(--p) - var(--a)) * var(--k), 1)); }
+.st-roots .snode { stroke: var(--surface-2); stroke-width: 4; opacity: 0; transform: scale(.5); transform-box: fill-box; transform-origin: center; }
+.st-roots .snode.unknown { fill: var(--bad); } .st-roots .snode.shaky { fill: var(--warn); } .st-roots .snode.known { fill: var(--good); }
+.st-roots .snode.on { opacity: 1; transform: none; }
+.beat { position: absolute; top: var(--t); width: min(280px, calc(50% - 265px * var(--s) - 24px)); transform: translateY(-50%); opacity: 0; }
+.beat.left { right: calc(50% + 265px * var(--s)); text-align: right; }
+.beat.right { left: calc(50% + 265px * var(--s)); }
+.beat.on { opacity: 1; }
+.beat h2 { font-size: clamp(24px, 3vw, 32px); }
+.beat p { margin: 6px 0 0; color: var(--muted); font-size: 16px; }
+.st-end { background: color-mix(in srgb, var(--surface-2) 86%, #000); padding: 40px 20px 88px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+.st-idea { margin: 0; max-width: 34ch; font-family: var(--font-display); font-size: clamp(20px, 2.6vw, 26px); line-height: 1.35; color: var(--ink); }
+.st-legend { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+/* Small screens: the beats are small cards over the roots */
+@media (max-width: 760px) {
+  .beat, .beat.left, .beat.right { left: 16px; right: 16px; width: auto; text-align: center; padding: 14px 16px; border-radius: var(--radius); background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--hair); box-shadow: var(--shadow); }
+}
+/* About 2.5 seconds: the trunk rises, the limbs and branches grow outward, then the leaves fill in */
+@media (prefers-reduced-motion: no-preference) {
+  .st-tree .wd { animation: st-draw var(--du) cubic-bezier(.3,.1,.6,1) both; animation-delay: calc(var(--enter) + var(--dl)); }
+  .st-tree .bark { animation: st-show .8s ease both; animation-delay: calc(var(--enter) + 450ms); }
+  .st-tree .lf { transform-box: fill-box; transform-origin: 50% 75%; animation: st-leaf .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--enter) + var(--dl)); }
+  .st-fade { animation: enter-up .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--enter) + var(--dl)); }
+  .st-cue span { animation: cue-bob 2.4s ease-in-out infinite; }
+  .st-roots .snode { transition: opacity .45s ease, transform .55s cubic-bezier(.3,1.5,.5,1); }
+  .beat { transition: opacity .6s ease, transform .7s cubic-bezier(.2,.8,.2,1); transform: translateY(calc(-50% + 16px)); }
+  .beat.on { transform: translateY(-50%); }
+}
+@keyframes st-show { from { opacity: 0; } }
+@keyframes st-draw { from { stroke-dashoffset: 1.001; } to { stroke-dashoffset: 0; } }
+@keyframes st-leaf { from { opacity: 0; transform: scale(.88); } }
+@keyframes cue-bob { 50% { transform: translateY(5px); } }
+/* Reduced motion: the whole story is simply there, roots fully grown */
+@media (prefers-reduced-motion: reduce) {
+  .st-roots .wd { stroke-dashoffset: 0; }
+  .st-roots .snode, .beat { opacity: 1; transform: translateY(-50%); }
+  .st-roots .snode { transform: none; }
+}
+/* Small screens: each beat card sits just below its two skill nodes, so it never covers them */
+@media (max-width: 760px) {
+  .beat, .beat.on { top: var(--m); transform: translateY(24px); }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .beat:not(.on) { transform: translateY(40px); }
 }
 </style>
 </head>
@@ -2549,6 +2610,7 @@ function render() {
   if (key !== S.lastRoute) { if (!(wasRoot && isRoot)) window.scrollTo(0, 0); S.lastRoute = key; }
   syncScene(r.view === "root" ? r.slug : null);
   if (focus) paintRead();
+  if (bare) { layoutStory(); paintStory(); }
   if (S.pendingCelebrate) { const pc = S.pendingCelebrate; S.pendingCelebrate = null; showCelebrate(pc); return; }
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({ preventScroll: true }); try { if (ss != null) el.setSelectionRange(ss, se); } catch {} } }
 }
@@ -2585,7 +2647,7 @@ function rail(r) {
   // At rest only the icons and class letters show; hovering or tabbing into it widens it over the page.
   const link = (href, on, ic, label) => `<a href="${href}" class="${on ? "on" : ""}"${on ? ' aria-current="page"' : ""}><span class="ri">${ic}</span><span class="rl">${label}</span></a>`;
   const classes = cs.length ? cs.map(c => link(`#c-${c.id}-stream`, r.cid === c.id, "", esc(c.title)).replace('<span class="ri"></span>', `<span class="ri dot" style="background:${colorOf(c)}">${esc((c.title || "?").trim()[0].toUpperCase())}</span>`)).join("") : `<div class="small muted rl" style="padding:4px 12px">No classes yet</div>`;
-  return `<nav class="rail" aria-label="Classes">${link("#", r.view === "home", I.home, "Home")}${link("#new", r.view === "new", I.plus, "New class")}${link("#roots", r.view === "roots" || r.view === "root", I.roots, "Roots")}<hr><div class="label">Enrolled</div>${classes}<button class="rail-pin" id="rail-pin" data-action="rail-pin" aria-pressed="${!!S.railPin}"><span class="ri">${I.pin}</span><span class="rl">Keep menu open</span></button></nav>`;
+  return `<nav class="rail" aria-label="Classes">${link("#", r.view === "home", I.home, "Home")}${link("#roots", r.view === "roots" || r.view === "root", I.roots, "Roots")}${link("#new", r.view === "new", I.plus, "New class")}<hr><div class="label">Enrolled</div>${classes}<button class="rail-pin" id="rail-pin" data-action="rail-pin" aria-pressed="${!!S.railPin}"><span class="ri">${I.pin}</span><span class="rl">Keep menu open</span></button></nav>`;
 }
 function view(r) {
   if (isWelcome(r)) return viewWelcome();
@@ -2704,16 +2766,187 @@ function rootsMini() {
   return `<svg class="mini-roots" viewBox="${x0.toFixed(0)} ${top} ${(x1 - x0).toFixed(0)} ${(y1 - top).toFixed(0)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><linearGradient id="miniWood" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${y1.toFixed(0)}"><stop offset="0" class="g-w0"/><stop offset=".45" class="g-w2"/><stop offset="1" class="g-w3"/></linearGradient></defs><line x1="${x0}" y1="-20" x2="${x1}" y2="-20" class="mr-ground"/><g class="mr-a">${parts.map(d => `<path d="${d}"/>`).join("")}</g><g class="mr-b">${parts.map(d => `<path d="${d}"/>`).join("")}</g><path class="mr-trunk" d="${TRUNK_D}"/></svg>`;
 }
 function courseCard(c, i = 0) {
+  // Every number here comes from this card's own class (c.skills).
   const total = (c.skills || []).length, known = (c.skills || []).filter(s => status(s.mastery) === "known").length, due = dueSkills(c).length;
-  return `<article class="card ccard enter" style="--c:${colorOf(c)};--i:${7 + i}"><div class="cc-top">${ringEmblem(c, 52, 7 + i)}<div class="grow"><div class="kicker">${esc({ overview: "Overview", working: "Working", deep: "Deep" }[c.depth] || "Working")} · ${esc(c.minutes)} min</div><h2><a href="#c-${c.id}-stream">${esc(c.title)}</a></h2></div>${total ? `<div class="cc-pct" aria-label="${pct(known / total)}% of skills at Know it">${pct(known / total)}<span>%</span></div>` : ""}</div><div class="rule"><i></i></div><div class="cbody"><div class="next">${nextText(c)}</div>${total ? `<div class="row small muted" style="justify-content:space-between;margin-top:6px"><span>${known} of ${total} skills at Know it</span>${due ? `<span class="pill shaky">${due} to review</span>` : ""}</div>` : ""}</div><div class="cfoot"><a class="btn ghost sm" href="#c-${c.id}-classwork">Classwork</a><a class="btn ghost sm" href="#c-${c.id}-skills">Skill tree</a><a class="btn ghost sm" href="#c-${c.id}-settings">Settings</a></div></article>`;
+  const kick = `${esc({ overview: "Overview", working: "Working", deep: "Deep" }[c.depth] || "Working")} · ${esc(c.minutes)} min`;
+  const stats = total ? `<div class="cc-stats"><span>${known} of ${total} skills at Know it · <b>${pct(known / total)}%</b></span>${due ? `<span class="pill shaky">${due} to review</span>` : ""}</div>` : "";
+  return `<article class="card ccard enter" style="--c:${colorOf(c)};--i:${7 + i}" data-cid="${c.id}"><div class="cc-top">${ringEmblem(c, 52, 7 + i)}<div class="cc-head"><div class="kicker">${kick}</div><h2 title="${esc(c.title)}"><a href="#c-${c.id}-stream">${esc(c.title)}</a></h2></div></div><div class="cbody"><div class="next">${nextText(c)}</div>${stats}</div><div class="cfoot"><a class="btn ghost sm" href="#c-${c.id}-classwork">Classwork</a><a class="btn ghost sm" href="#c-${c.id}-skills">Skill tree</a><a class="btn ghost sm" href="#c-${c.id}-settings">Settings</a></div></article>`;
 }
 // The welcome page: shown once per browser in place of Home, and any time from the footer link.
-function viewWelcome() {
-  const has = S.loaded && Object.keys(S.courses).length;
-  const step = (i, n, title, text, extra = "") => `<li class="card lift enter" style="--i:${i}"><span class="wl-n">${n}</span><h3>${title}</h3><p>${text}</p>${extra}</li>`;
-  return `<section class="welcome" aria-labelledby="wl-h"><div class="wl-hero"><div><div class="kicker enter" style="--i:0">Welcome to Rootwork</div><h1 id="wl-h" class="enter" style="--i:1">Learn only what you're <em>missing</em>.</h1><p class="lead enter" style="--i:2">Pick any topic. Rootwork breaks it into skills, finds out what you already know, and teaches you the rest, one skill at a time.</p><div class="row enter" style="--i:3"><button class="btn primary big" data-action="welcome-done">Start learning →</button></div></div><div class="wl-art">${rootArt()}</div></div>
-<ol class="wl-steps" aria-label="How it works">${step(4, 1, "Find your gaps with a pre-test", "A short pre-test checks every skill in the topic, and a second round follows up wherever an answer needs a closer look.")}${step(5, 2, "Learn only what you're missing", "Lessons, practice and quizzes are written for the skills you don't have yet. The ones you already know are skipped.")}${step(6, 3, "Watch your skills grow", "Every quiz updates each skill on its own, until it reaches Know it.", `<div class="wl-pills"><span class="pill unknown">New to you</span>→<span class="pill shaky">Shaky</span>→${pill(0.9).replace(" · 90%", "")}</div>`)}</ol></section>`;
+// A scroll story: an old oak grows up from the ground, then scrolling goes below the ground, where its roots grow
+// down as you scroll (paintStory sets --p) and three short beats appear as the roots reach them.
+// The tree and roots are generated from a fixed seed, so they are the same on every visit. Every limb is a filled,
+// tapered shape; it grows by revealing a wide stroke along its centerline, clipped to that shape.
+let storyArtCache = null;
+function storyArt() {
+  if (storyArtCache) return storyArtCache;
+  let seed = 20261208;
+  const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const rr = (a, b) => a + (b - a) * rnd(), f = n => Math.round(n * 10) / 10, rad = d => d * Math.PI / 180;
+  // A smooth curve through points (Catmull-Rom, written as cubic Béziers).
+  const smooth = (pts, closed) => {
+    const n = pts.length, P = i => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
+    let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+      d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+    }
+    return d + (closed ? "Z" : "");
+  };
+  // Limbs: a cubic curve from p0 to p3 whose width tapers from w0 to w1.
+  const at = (L, t) => { const [p0, c1, c2, p3] = L.pts, u = 1 - t; return [0, 1].map(k => u * u * u * p0[k] + 3 * u * u * t * c1[k] + 3 * u * t * t * c2[k] + t * t * t * p3[k]); };
+  const dirAt = (L, t) => { const [p0, c1, c2, p3] = L.pts, u = 1 - t, d = [0, 1].map(k => 3 * u * u * (c1[k] - p0[k]) + 6 * u * t * (c2[k] - c1[k]) + 3 * t * t * (p3[k] - c2[k])), m = Math.hypot(d[0], d[1]) || 1; return [d[0] / m, d[1] / m]; };
+  const wAt = (L, t) => L.w1 + (L.w0 - L.w1) * Math.pow(1 - t, 1.3);
+  const limb = (pts, w0, w1) => { const L = { pts, w0, w1, len: 0 }; let q = pts[0]; for (let i = 1; i <= 24; i++) { const r = at(L, i / 24); L.len += Math.hypot(r[0] - q[0], r[1] - q[1]); q = r; } return L; };
+  // A limb that leaves p0 in direction dir: bend curves it sideways, droop pulls its far end down (or up if negative).
+  const grow = (p0, dir, len, bend, droop, w0, w1) => {
+    const n = [-dir[1], dir[0]], o = (k, b, d) => [p0[0] + dir[0] * len * k + n[0] * b * len, p0[1] + dir[1] * len * k + n[1] * b * len + d * len];
+    return limb([p0, o(.35, bend, 0), o(.7, bend * .6, droop * .45), o(1, 0, droop)], w0, w1);
+  };
+  const turn = (d, deg) => { const a = rad(deg), c = Math.cos(a), s = Math.sin(a); return [d[0] * c - d[1] * s, d[0] * s + d[1] * c]; };
+  const shape = L => {
+    const left = [], right = [];
+    for (let i = 0; i <= 14; i++) { const t = i / 14, p = at(L, t), d = dirAt(L, t), h = wAt(L, t) / 2; left.push([p[0] - d[1] * h, p[1] + d[0] * h]); right.push([p[0] + d[1] * h, p[1] - d[0] * h]); }
+    const e = at(L, 1), d = dirAt(L, 1);
+    return smooth([...left, [e[0] + d[0] * L.w1 * .5, e[1] + d[1] * L.w1 * .5], ...right.reverse()], true);
+  };
+  const centerD = L => { const [p0, c1, c2, p3] = L.pts; return `M${f(p0[0])} ${f(p0[1])}C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(p3[0])} ${f(p3[1])}`; };
+  const clips = [];
+  const wood = (L, id, style, extra = "") => { clips.push(`<clipPath id="${id}"><path d="${shape(L)}"/>${extra}</clipPath>`); return `<path class="wd" d="${centerD(L)}" pathLength="1" stroke-width="${f(Math.max(L.w0, 14) * (extra ? 2.4 : 1) + 4)}" clip-path="url(#${id})" style="${style}"/>`; };
+
+  // ---- The oak (its own coordinates: 1000 wide, the ground at y 700, the trunk at x 500) ----
+  const trunk = limb([[500, 704], [494, 606], [510, 500], [502, 396]], 104, 60);
+  trunk.start = 0; trunk.du = 800;
+  // The root flare: it meets the trunk's own edges a little above the ground, then sweeps out wide.
+  const fp = at(trunk, .22), fd = dirAt(trunk, .22), fh = wAt(trunk, .22) / 2, [lx, rx] = [fp[0] - fd[1] * fh, fp[0] + fd[1] * fh].sort((u, v) => u - v), fy = fp[1];
+  const flare = `<path d="M384 704C432 698 ${f(lx - 3)} ${f(fy + 46)} ${f(lx)} ${f(fy)}L${f(rx)} ${f(fy)}C${f(rx + 3)} ${f(fy + 46)} 570 698 618 704Z"/>`;
+  const tree = [wood(trunk, "wt0", "--dl:0ms;--du:800ms", flare)];
+  const bark = [[-34, 690, 470], [-18, 704, 430], [-2, 660, 520], [14, 700, 448], [30, 684, 486], [-40, 560, 470], [40, 610, 520]].map(([dx, y0, y1]) => {
+    const pts = []; for (let y = y0; y >= y1; y -= 26) pts.push([500 + dx * (1 - (700 - y) / 900) + rr(-2.5, 2.5) + (y < 560 ? (y - 560) * .03 : 0), y]);
+    return `<path d="${smooth(pts, false)}" stroke-width="${f(rr(2, 3.2))}"/>`;
+  }).join("");
+  const tips = [];
+  let n = 1;
+  const keepTree = L => { for (let i = 1; i <= 8; i++) { const p = at(L, i / 8); if (p[1] < 70 || p[0] < 70 || p[0] > 930 || (i > 4 && p[1] > 455)) return false; } return true; };
+  const branchOut = (P, t, deg, len, w1, level) => {
+    let L; for (let k = 0; k < 6; k++) { L = grow(at(P, t), turn(dirAt(P, t), deg), len, rr(-.07, .07), level === 1 ? -.08 : -.03, wAt(P, t) * (level === 1 ? .64 : .72), w1); if (keepTree(L)) break; len *= .85; }
+    L.start = P.start + P.du * t; L.du = Math.round(L.len * (level === 1 ? 2.5 : 2.1));
+    tree.push(wood(L, `wt${n++}`, `--dl:${Math.round(L.start)}ms;--du:${L.du}ms`));
+    return L;
+  };
+  const mains = [[-61, .78, 285], [-40, .88, 260], [-15, .98, 230], [12, .96, 235], [38, .86, 262], [59, .76, 290]];
+  mains.forEach(([deg, t, len]) => {
+    const M = branchOut(trunk, t + rr(-.02, .02), deg + rr(-5, 5), len + rr(-20, 20), 12, 1);
+    const nb = 2 + (rnd() < .5 ? 1 : 0), ts = [.5, .78, 1].slice(3 - nb);
+    ts.forEach((bt, j) => {
+      const side = j % 2 ? 1 : -1, bdeg = bt === 1 ? rr(-12, 12) : side * rr(22, 42);
+      const B = branchOut(M, bt === 1 ? .98 : bt + rr(-.06, .06), bdeg, rr(115, 165), 4, 2);
+      tips.push([...at(B, 1), rr(58, 70), B.start + B.du]);
+      [rr(.55, .7), rr(.85, 1)].forEach((tt, k) => {
+        const T = branchOut(B, tt, (k ? 1 : -1) * rr(22, 46), rr(55, 90), 1.6, 3);
+        tips.push([...at(T, 1), rr(44, 56), T.start + T.du]);
+      });
+    });
+  });
+  // Fill the crown out to a wide dome, leaving the fork of the trunk open so the limbs show.
+  for (let k = 0; k < 600 && tips.length < 70; k++) {
+    const x = rr(90, 910), y = rr(60, 420), ex = (x - 500) / 410, ey = (y - 240) / 185;
+    if (ex * ex + ey * ey > 1 || (Math.abs(x - 500) < 130 && y > 310)) continue;
+    if (tips.some(([tx, ty]) => Math.hypot(tx - x, ty - y) < 60)) continue;
+    tips.push([x, y, rr(50, 64), 1300]);
+  }
+  // Organic leaf clusters: a scalloped blob, flatter underneath.
+  const blob = (cx, cy, r) => {
+    const K = 12 + Math.floor(rnd() * 4), off = rnd() * 6.28, pts = [];
+    for (let i = 0; i < K; i++) { const th = off + i / K * 6.2832, q = r * (i % 2 ? .93 : 1) * rr(.95, 1.05); let y = Math.sin(th) * q * .82; if (y > 0) y *= .72; pts.push([cx + Math.cos(th) * q, cy + y]); }
+    return smooth(pts, true);
+  };
+  const leaf = (cls, cx, cy, r, ms) => `<path class="lf ${cls}" d="${blob(cx, cy, r)}" style="--dl:${Math.round(ms)}ms"/>`;
+  const when = (x, y, k) => Math.min(1800, 1150 + Math.hypot(x - 500, y - 360) / 430 * 560 + k * 70);
+  const back = tips.map(([x, y, r]) => leaf("l1", x + 3, y + 13, r * 1.06, when(x, y, 0))).join("");
+  const mid = tips.map(([x, y, r]) => leaf("l2", x, y, r, when(x, y, 1))).join("");
+  const front = tips.filter(() => rnd() < .7).map(([x, y, r]) => leaf("l3", x - r * .16, y - r * .2, r * .74, when(x, y, 2))).join("");
+  const top = tips.filter(([, y]) => y < 330 && rnd() < .3).map(([x, y, r]) => leaf("l4", x - r * .26, y - r * .34, r * .46, when(x, y, 3))).join("");
+  const treeSvg = `<defs>${clips.join("")}</defs>${back}<g class="trunk">${tree[0]}<g class="bark" clip-path="url(#wt0)">${bark}</g></g>${tree.slice(1).join("")}${mid}${front}${top}`;
+
+  // ---- The roots (1000 wide, 1400 deep, the ground at y 0): wide and shallow near the top, a few deep ones below ----
+  clips.length = 0;
+  const roots = [], col = 238;
+  const fits = L => { for (let i = 1; i <= 10; i++) { const p = at(L, i / 10); if (p[0] < 24 || p[0] > 976 || p[1] > 1345 || (p[1] > 430 && Math.abs(p[0] - 500) > col)) return false; } return true; };
+  const prim = [];
+  for (const side of [-1, 1]) {
+    [[440, 95], [405, 150], [365, 218], [325, 292]].forEach(([x, y], k) => { const p0 = [500 + side * rr(46, 74), rr(0, 3)], dx = side * (x + rr(-18, 18)) - (p0[0] - 500), dy = y + rr(-14, 14); prim.push(limb([p0, [p0[0] + dx * .4, p0[1] + dy * .05 + rr(-8, 8)], [p0[0] + dx * .76, p0[1] + dy * .45], [p0[0] + dx, p0[1] + dy]], rr(24, 30) - k, 1.1)); });
+    [[300, 352], [268, 398], [240, 428]].forEach(([x, y]) => { const p0 = [500 + side * rr(28, 48), rr(0, 3)], dx = side * (x + rr(-14, 10)) - (p0[0] - 500), dy = y + rr(-10, 0); prim.push(limb([p0, [p0[0] + dx * .35, p0[1] + dy * .16 + rr(-8, 8)], [p0[0] + dx * .8, p0[1] + dy * .55], [p0[0] + dx, p0[1] + dy]], rr(22, 27), 1.1)); });
+    [[205, 640], [140, 940], [72, 1210]].forEach(([x, y]) => { const p0 = [500 + side * rr(8, 26), rr(0, 3)], dx = side * (x + rr(-16, 16)) - (p0[0] - 500), dy = y + rr(-30, 30); prim.push(limb([p0, [p0[0] + dx * .42 + rr(-34, 34), p0[1] + dy * .18], [p0[0] + dx * .9 + rr(-40, 40), p0[1] + dy * .6], [p0[0] + dx, p0[1] + dy]], rr(23, 29), 1.1)); });
+  }
+  prim.push(limb([[500, 1], [524, 380], [474, 900], [503, 1320]], 44, 1.4));
+  prim.forEach(L => { L.s0 = 0; roots.push(L); });
+  const sprout = (P, count, lens, ws, depth) => {
+    const ts = Array.from({ length: count }, (_, i) => (i + rr(.25, .85)) / count * .82 + .12);
+    ts.forEach((t, i) => {
+      const out = Math.sign(at(P, t)[0] - 500) || 1, pd = dirAt(P, t), sgn = (rnd() < .8 ? 1 : -1) * (pd[1] >= 0 ? -out : out);
+      let d = turn(pd, sgn * rr(26, 52)); if (d[1] < .05) d = turn(pd, -sgn * rr(26, 52));
+      let len = Math.min(lens[1], Math.max(lens[0], P.len * rr(.2, .36))), C = null;
+      for (let k = 0; k < 6 && !C; k++) { const L = grow(at(P, t), d, len, rr(-.12, .12), .12, Math.max(1.6, wAt(P, t) * ws), .7); if (fits(L)) C = L; len *= .8; }
+      if (!C) return;
+      C.s0 = P.s0 + P.len * t; roots.push(C);
+      if (depth === 1 && rnd() < .75) sprout(C, rnd() < .4 ? 2 : 1, [26, 80], .62, 2);
+    });
+  };
+  prim.forEach((P, i) => sprout(P, P.pts[3][1] > 500 ? 4 : P.pts[3][1] > 330 ? 3 : 2 + (i % 2), [60, 230], .6, 1));
+  const S = Math.max(...roots.map(L => L.s0 + L.len)) / .94;
+  roots.forEach(L => { L.a = L.s0 / S; L.b = Math.min(.99, (L.s0 + L.len) / S); });
+  const rootPaths = roots.map((L, i) => wood(L, `wr${i}`, `--a:${L.a.toFixed(4)};--k:${(1 / Math.max(.004, L.b - L.a)).toFixed(2)}`)).join("");
+  // Skill dots at root tips beside each beat: the closest tip on each side to where the beat sits.
+  const beats = [[600, "unknown", "shaky"], [900, "shaky", "known"], [1170, "known", "known"]].map(([y, s1, s2]) => {
+    const pick = side => roots.filter(L => L !== prim[prim.length - 1]).map(L => ({ L, p: L.pts[3] })).filter(({ p }) => Math.sign(p[0] - 500) === side && Math.abs(p[0] - 500) > 60)
+      .sort((u, v) => Math.hypot(u.p[0] - (500 + side * 170), u.p[1] - y) - Math.hypot(v.p[0] - (500 + side * 170), v.p[1] - y))[0];
+    return [pick(-1), pick(1)].map((c, k) => ({ x: c.p[0], y: c.p[1], at: c.L.b, st: k ? s2 : s1 }));
+  });
+  const nodes = beats.flat().map(d => `<circle class="snode ${d.st}" cx="${f(d.x)}" cy="${f(d.y)}" r="10" data-at="${d.at.toFixed(4)}"/>`).join("");
+  storyArtCache = { tree: treeSvg, roots: `<defs>${clips.join("")}</defs>${rootPaths}${nodes}`, beats, count: { tree: tree.length, leaves: tips.length, roots: roots.length, primary: prim.length } };
+  return storyArtCache;
 }
+function viewWelcome() {
+  const art = storyArt();
+  const beat = (k, side, title, text) => { const [u, v] = art.beats[k], at = Math.max(u.at, v.at), y = (u.y + v.y) / 2 / 1400, m = Math.max(u.y, v.y) / 1400; return `<div class="beat ${side}" data-at="${at.toFixed(4)}" style="--t:${(y * 100).toFixed(1)}%;--m:${(m * 100).toFixed(1)}%"><h2>${title}</h2><p>${text}</p></div>`; };
+  const legend = `<div class="st-legend"><span class="pill unknown">New to you</span><span class="pill shaky">Shaky</span>${pill(0.9).replace(" · 90%", "")}</div>`;
+  return `<section class="story" aria-label="Welcome to Rootwork">
+<div class="st-intro"><div class="st-copy"><h1 class="st-fade" style="--dl:2000ms">Rootwork</h1><p class="st-fade" style="--dl:2250ms">Learn only what you're missing.</p><div class="st-cue st-fade" style="--dl:2700ms" aria-hidden="true">Scroll<span>↓</span></div></div>
+<svg class="st-tree" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${art.tree}</svg></div>
+<div class="st-soil"><svg class="st-roots" viewBox="0 0 1000 1400" aria-hidden="true">${art.roots}</svg>
+${beat(0, "left", "Find your gaps", "A short pre-test checks every skill.")}
+${beat(1, "right", "Learn only what's missing", "Lessons skip what you already know.")}
+${beat(2, "left", "Watch your roots grow", "Each quiz moves a skill toward Know it.")}
+</div>
+<div class="st-end"><p class="st-idea">Each root is a skill. Foundational skills grow deepest, and the color shows how well you know it.</p>${legend}<button class="btn primary big" data-action="welcome-done">Start learning →</button></div>
+</section>`;
+}
+// Sizes the story to the screen: the intro reaches the bottom of the window, the tree fills the space under the
+// title, and the roots are drawn at the same scale (--s) so they meet the trunk at the ground line.
+let storyWidth = 0;
+function layoutStory() {
+  const st = document.querySelector(".story"); if (!st) return;
+  const intro = st.querySelector(".st-intro"), tree = st.querySelector(".st-tree");
+  intro.style.height = Math.max(540, Math.round(innerHeight - (intro.getBoundingClientRect().top + scrollY))) + "px";
+  const r = tree.getBoundingClientRect(); if (!r.width || !r.height) return;
+  // The crown's top sits about 50 units below y 0, so 676 units fill the height with a little room above. A narrow screen crops the crown's sides.
+  const s = Math.min(r.height / 676, 2.1 * r.width / 1000), vw = r.width / s, vh = r.height / s;
+  tree.setAttribute("viewBox", `${(500 - vw / 2).toFixed(1)} ${(700 - vh).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+  st.style.setProperty("--s", s.toFixed(4));
+  storyWidth = innerWidth;
+}
+// Scroll progress through the underground part: 0 when it enters, 1 when the bottom of the roots reaches the
+// lower part of the screen. With reduced motion, everything is shown at once.
+function paintStory() {
+  const st = document.querySelector(".story"), soil = st && st.querySelector(".st-soil"); if (!soil) return;
+  let p = 1;
+  if (!reduceMotion()) { const r = soil.getBoundingClientRect(); p = Math.max(0, Math.min(1, (innerHeight * 0.62 - r.top) / r.height)); }
+  st.style.setProperty("--p", p.toFixed(4));
+  st.querySelectorAll("[data-at]").forEach(el => el.classList.toggle("on", p >= Number(el.dataset.at)));
+}
+addEventListener("scroll", () => { if (document.querySelector(".story")) requestAnimationFrame(paintStory); }, { passive: true });
+addEventListener("resize", () => { if (document.querySelector(".story")) { if (innerWidth !== storyWidth) layoutStory(); paintStory(); } });
 function viewRoots(focus) {
   if (!Object.keys(S.courses).length) return `<div class="card empty stack"><div><div class="kicker">Root system</div><h2>Your roots grow as you learn</h2><p class="muted" style="margin:0">Each class you create becomes part of a root. Start one and come back to watch it grow.</p></div><div><a class="btn primary" href="#new">${I.plus}New class</a></div></div>`;
   return `<section class="roots-page" aria-label="Your roots"><div id="scene-host" class="scene-host"></div>${rootsBelow(focus)}</section>`;

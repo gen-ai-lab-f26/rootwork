@@ -387,3 +387,79 @@ That's $0.051 in total, of which $0.027 is Roots. `npm run cost` lists the three
 
 **Not checked:** I only looked at the real class in Chrome, with one class in one subject. I didn't try several subjects at once or a class with progress.
 
+### Step 7, Dec 7: tidier class cards, the side menu order, and a scroll-story welcome page
+
+**Class cards on Home:**
+- **Title:** long titles used to run under the percentage. The title now has its own space beside the emblem and wraps to at most 3 lines. Anything longer ends in "…", and the full title shows on hover.
+- **Percentage:** it moved into the stats line, as in "4 of 13 skills at Know it · 31%".
+- **Links:** Classwork, Skill tree and Settings now line up on the left, with the card's text, instead of sitting on the right.
+- **"4 of 13" on two classes:** two of my real classes both showed 4 of 13 and 31%, so I checked that this wasn't a bug. In `data/rootwork.db`, "Understanding Bird Migration" has 13 skills, and s1, s6, s9 and s11 are at Know it. "Design Principles for Developers" also has 13, and s5, s7, s9 and s11 are at Know it. Same counts, different skills, so it's a coincidence. Each card reads only its own class, and I added a comment in `courseCard` saying so.
+
+**Side menu:** the order is now Home, Roots, New class, then the class list.
+
+**The welcome page is now a short scroll story** with much less text (66 words in all). It uses SVG and CSS only, with no new libraries:
+- **Intro:** an old oak grows up out of the ground. The trunk rises, then heavy limbs grow outward and split into branches, and the leaves fill in, about 2.5 seconds in all. Then "Rootwork" and "Learn only what you're missing." fade in, with a gentle "Scroll ↓" cue.
+- **Below the ground:** as you scroll, the roots grow down. Three short beats appear once the roots reach their colored skill dots: "Find your gaps", "Learn only what's missing" and "Watch your roots grow". Scrolling back up hides them again.
+- **End:** one line explains the idea: "Each root is a skill. Foundational skills grow deepest, and the color shows how well you know it." Under it are the three status colors (New to you, Shaky, Know it) and a "Start learning →" button.
+- **Small screens:** the beats become small cards that sit just below their skill dots.
+- **Reduced motion:** the whole story is simply there, fully grown, with nothing animating.
+
+**The tree, redrawn as an old oak** (my second request this step):
+- **Made in code:** the tree and roots are generated from a fixed seed, so they're the same on every visit.
+- **Trunk:** thick and tapered, with a root flare where it meets the ground and a few bark lines in a darker tone.
+- **Limbs:** six heavy main limbs, a little uneven, split into 55 limbs and branches in all.
+- **Crown:** soft, scalloped leaf clusters in four greens from the app's palette, layered back to front, with no circles and no outlines.
+- **Roots:** 21 main roots spread wide under the ground, with 128 side roots branching off them and tapering to thin tips. Near the top they spread about as wide as the crown. Deeper down they stay in a narrower column, so the beats have room on either side.
+- **How it's drawn:** every limb and root is a filled, tapered shape with no outline. It grows by drawing a wide stroke along its center, clipped to that shape. The colors are flat, with no glossy gradients and no glow.
+- **Sizing and scroll:** a small layout step (`layoutStory`) sizes the intro to the screen and fits the tree under the title. It also draws the roots at the same scale, so they meet the trunk at the ground line. The scroll handler (`paintStory`) sets how far down the roots have grown and marks which beats and dots they've reached. Everything you see is SVG and CSS.
+- **Size:** on a 1280×900 screen the tree fills 71% of the height, with the crown about 880 px wide. In mock mode the yellow banner pushes it down to 63%. On a 390 px phone it fills 60% with the banner (67% without), and the crown's sides are cropped so the tree can stay large.
+
+**Nothing in grading, scoring or prompts changed.** The only file changed is `web/index.html`, and only its cards, side menu, welcome page and their CSS.
+
+**Automated checks** (`npm run check`, Dec 7): the TypeScript check passed, and all 42 tests passed with 0 failures.
+
+**Mock click-through** (Dec 7, after the oak redraw, headless Chrome, scripted). All 32 checks passed, with no browser errors:
+- **Intro:**
+  - A first visit opens the story, full width.
+  - The title waits while the tree grows, then fades in.
+  - The trunk finishes rising at 0.8 s, the limbs by 1.9 s, and the leaves start at 1.2 s and finish at 2.5 s.
+  - The crown has no circles and no outlines, and uses 4 greens.
+  - There are 21 main roots and 128 side roots.
+  - The intro reaches the bottom of the screen, and the tree fits between the scroll cue and the ground line.
+  - Without the mock banner, the tree is 71% of the screen's height.
+  - After a reload, the tree and roots are drawn exactly the same.
+- **Scrolling:**
+  - At the ground, 128 roots are still hidden. A third of the way down only 35 are, and the first main root is fully grown, before any beat shows.
+  - Beat 1 shows with its 2 dots, beat 2 with 4 and beat 3 with 6.
+  - The end has the one-line idea and the three colors.
+  - Scrolling back up hides the beats.
+  - The slowest frame while scrolling took 18 ms.
+- **Phone width (390 px):** no sideways scrolling. The beat cards fit the screen and none of them covers a skill dot.
+- **Reduced motion:** no animations, and the title, all roots and all beats show.
+- **Leaving:** "Start learning" opens New class.
+- **Side menu:** the order is Home, Roots, New class.
+- **Class cards:** I made three classes with different progress, one with a 120-character title and one with a single 60-letter word.
+  - Each card's "N of M · P%" matches its own class.
+  - Every title stays inside its card in at most 3 lines.
+  - The links line up across the row and with the card's text.
+
+I also re-ran the earlier click-throughs:
+- **Step 4 (grading):** 43 of 43 passed, after the redraw too.
+- **Step 6:** 26 of 26 passed.
+- **Step 5:** 60 of 60 passed. Its welcome checks now point at the new story, and two checks for the old welcome page's steps and root drawing went away with it.
+
+The screenshots caught several things I fixed before showing them. In the first version:
+- the tree ran past the bottom of the screen
+- the leaves looked like heavy, solid balls
+- on a phone, the beat cards covered the skill dots
+
+In the oak redraw:
+- the leaf clusters had a dark rim that read as an outline
+- the side limbs ran out flat like poles
+- a thin line crossed the trunk at the ground
+- the roots grew with flat, cut-off tips
+- the crown touched the scroll cue
+- the trunk had a small step where the flare met it
+- a beat could show before both of its dots had appeared
+
+**Not checked:** I only tried Chrome, at 1280 px and 390 px wide, in mock mode. I haven't tried Safari or a real phone, where scrolling can feel different.
