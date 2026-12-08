@@ -2994,7 +2994,7 @@ function courseHero(c, tab) {
   const tabs = [["stream", "Overview"], ["classwork", "Classwork"], ["skills", "Skill tree"], ["grades", "Grades"], ["settings", I.gear + "Settings"]];
   const total = (c.skills || []).length, known = (c.skills || []).filter(s => status(s.mastery) === "known").length;
   // Depth and session length sit as chips next to the progress number.
-  const chips = `<div class="hp-chips"><span class="chip-s">${esc({ overview: "Overview", working: "Working knowledge", deep: "Deep" }[c.depth] || "Working knowledge")}</span><span class="chip-s">${esc(c.minutes)}-min sessions</span></div>`;
+  const chips = `<div class="hp-chips"><span class="chip-s">Depth: ${esc({ overview: "Overview", working: "Working knowledge", deep: "Deep" }[c.depth] || "Working knowledge")}</span><span class="chip-s">${esc(c.minutes)}-min sessions</span></div>`;
   const prog = `<div class="hero-prog">${total ? `<div class="hp-top"><div class="hp-num">${known}<span> / ${total}</span></div>${chips}</div><div class="small muted">skills known</div><div class="bar known"><i style="width:${Math.max(2, Math.round(100 * known / total))}%"></i></div>` : chips}</div>`;
   return `<header class="hero" style="--c:${colorOf(c)}"><div><h1>${esc(c.title)}</h1><p>${esc(c.goal || c.topic)}</p></div>${prog}</header><nav class="tabs" aria-label="Class sections">${tabs.map(([k, l]) => `<a href="#c-${c.id}-${k}" class="${tab === k ? "on" : ""}">${l}</a>`).join("")}</nav>`;
 }
@@ -3036,7 +3036,7 @@ function practiceCard(c) {
     const m = (S.modules[c.id] || {})[s.moduleId], key = `quiz:${c.id}:${s.moduleId}`;
     const pending = m && !m.quiz.submission;
     const act = busyBox(key) || (pending ? `<a class="btn sm" href="#m-${c.id}-${s.moduleId}-quiz">Take quiz</a>` : `<button class="btn sm" data-action="new-quiz" data-cid="${c.id}" data-mid="${s.moduleId}" ${!S.sample || !m ? "disabled" : ""}>New quiz</button>`);
-    return `<div class="xp-row"><div class="grow"><div class="xp-t">${esc(s.title)}</div><div class="xp-s">${pct(s.mastery ?? 0)}%${s.gaps && s.gaps.length ? " · Missed: " + esc(s.gaps[0]) : ""}</div></div><div class="xp-a"><a class="btn ghost sm" href="#m-${c.id}-${s.moduleId}-lesson">Reread</a>${act}</div>${errBox(key)}</div>`;
+    return `<div class="xp-row"><div class="grow"><div class="xp-t">${esc(s.title)}</div><div class="xp-s">${pct(s.mastery ?? 0)}%${s.gaps && s.gaps.length ? " · " + inl(/^(Missed|Didn't know): /.test(s.gaps[0]) ? s.gaps[0] : "Missed: " + s.gaps[0]) : ""}</div></div><div class="xp-a"><a class="btn ghost sm" href="#m-${c.id}-${s.moduleId}-lesson">Reread</a>${act}</div>${errBox(key)}</div>`;
   });
   if (due.length) rows.push(`<div class="xp-row"><div class="grow"><div class="xp-t">Review ${due.length} skill${due.length > 1 ? "s" : ""}</div><div class="xp-s">Due now: ${due.slice(0, 3).map(s => esc(s.title)).join(", ")}${due.length > 3 ? "…" : ""}</div></div><div class="xp-a"><a class="btn sm" href="#r-${c.id}">Start review</a></div></div>`);
   return `<section class="card xp" aria-label="Extra practice"><div class="kicker">Extra practice</div><p class="small muted" style="margin:4px 0 6px">${items.length ? "Skills you've finished but haven't mastered yet. A fresh quiz focuses on what you missed." : "Quick reviews keep earlier skills from fading."}</p>${rows.join("")}</section>`;
