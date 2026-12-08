@@ -471,6 +471,19 @@ details.sol summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .given { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--line); white-space: pre-wrap; font-size: 14px; }
 .scorebox { display: flex; align-items: center; gap: 20px; padding: 18px 20px; flex-wrap: wrap; }
 .scorebox .big { font-family: var(--font-display); font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+/* Pre-test score panel: beside the questions and sticky on wide screens, on top of them on small ones. */
+.pre-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 24px; align-items: start; max-width: 1124px; }
+.pre-main { grid-column: 1; grid-row: 1; min-width: 0; }
+.pre-side { grid-column: 2; grid-row: 1; position: sticky; top: 80px; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+.pre-side .big { font-family: var(--font-display); font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ps-score + .ps-score { border-top: 1px solid var(--line); padding-top: 14px; }
+.ps-next { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+@media (max-width: 1000px) {
+  .pre-wrap { grid-template-columns: minmax(0, 1fr); }
+  .pre-main, .pre-side { grid-column: auto; grid-row: auto; }
+  .pre-side { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+  .ps-score + .ps-score, .ps-next { border-top: 0; padding-top: 0; }
+}
 .work { padding: 18px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 80px; }
 .work h3 { font-size: 17px; }
 .work .line { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
@@ -606,6 +619,7 @@ a.path-row:hover { background: var(--accent-soft); text-decoration: none; }
 .path-ic.unknown { border-color: var(--bad); }
 .path-ic.now { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
 .path-row .st { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.path-why { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
 .activity { padding: 18px 20px; }
 .activity h3 { font-size: 16px; margin-bottom: 6px; }
 .act-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 7px 0; border-top: 1px solid var(--hair); }
@@ -766,6 +780,9 @@ main:has(.roots-page) { padding-top: 16px; padding-bottom: 16px; }
 }
 /* Reduced motion: no slide, but still a short pause so a passing pointer doesn't flick it open. */
 @media (prefers-reduced-motion: reduce) { .shell:not(.pinned) .rail:hover:not(:focus-within) { transition: width 0s .12s, background-color 0s .12s, box-shadow 0s .12s; } }
+/* Just unpinned: collapse at once, even under the pointer, until the pointer leaves the menu or focus moves to another link in it. */
+.shell:not(.pinned) .rail.shut { width: 72px; background: var(--surface); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; transition-delay: 0s; }
+.shell:not(.pinned) .rail.shut :is(.rl, .label) { opacity: 0; transition-delay: 0s; }
 
 /* Footer */
 .foot { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--hair); display: flex; gap: 18px; align-items: center; font-size: 13px; color: var(--muted); }
@@ -1471,6 +1488,8 @@ function upNext(c) {
 // A prerequisite counts as met once it reaches 60% or its quiz has been taken (finished skills that are still shaky get practice and review, but don't block the path).
 function prereqMet(c, id) { const p = skillById(c, id); return !p || (p.mastery ?? 0) >= 0.6 || !!p.quizTaken; }
 function isLocked(c, s) { return status(s.mastery) !== "known" && (s.prereqs || []).some(p => !prereqMet(c, p)); }
+// What a locked skill waits on: its prerequisites not yet met (finished, or at 60%).
+function unlocksAfter(c, s) { const names = (s.prereqs || []).filter(p => !prereqMet(c, p)).map(p => esc((skillById(c, p) || {}).title || p)); return names.length ? `Unlocks after: ${names.join(", ")}.` : ""; }
 // Skills whose module and quiz are done but that aren't at Know it yet, weakest first.
 function extraPractice(c) { return c.skills.filter(s => s.moduleId && s.quizTaken && status(s.mastery) !== "known").sort((a, b) => (a.mastery ?? 0) - (b.mastery ?? 0)); }
 const dueSkills = c => (c.skills || []).filter(s => s.nextReview && new Date(s.nextReview) <= new Date());
@@ -2647,7 +2666,7 @@ function rail(r) {
   // At rest only the icons and class letters show; hovering or tabbing into it widens it over the page.
   const link = (href, on, ic, label) => `<a href="${href}" class="${on ? "on" : ""}"${on ? ' aria-current="page"' : ""}><span class="ri">${ic}</span><span class="rl">${label}</span></a>`;
   const classes = cs.length ? cs.map(c => link(`#c-${c.id}-stream`, r.cid === c.id, "", esc(c.title)).replace('<span class="ri"></span>', `<span class="ri dot" style="background:${colorOf(c)}">${esc((c.title || "?").trim()[0].toUpperCase())}</span>`)).join("") : `<div class="small muted rl" style="padding:4px 12px">No classes yet</div>`;
-  return `<nav class="rail" aria-label="Classes">${link("#", r.view === "home", I.home, "Home")}${link("#roots", r.view === "roots" || r.view === "root", I.roots, "Roots")}${link("#new", r.view === "new", I.plus, "New class")}<hr><div class="label">Enrolled</div>${classes}<button class="rail-pin" id="rail-pin" data-action="rail-pin" aria-pressed="${!!S.railPin}"><span class="ri">${I.pin}</span><span class="rl">Keep menu open</span></button></nav>`;
+  return `<nav class="rail${S.railShut ? " shut" : ""}" aria-label="Classes">${link("#", r.view === "home", I.home, "Home")}${link("#roots", r.view === "roots" || r.view === "root", I.roots, "Roots")}${link("#new", r.view === "new", I.plus, "New class")}<hr><div class="label">Enrolled</div>${classes}<button class="rail-pin" id="rail-pin" data-action="rail-pin" aria-pressed="${!!S.railPin}"><span class="ri">${I.pin}</span><span class="rl">Keep menu open</span></button></nav>`;
 }
 function view(r) {
   if (isWelcome(r)) return viewWelcome();
@@ -3034,7 +3053,7 @@ function pathCard(c) {
       const st = status(s.mastery), now = s.id === nowId, lk = !now && locked(s);
       const ic = st === "known" ? `<span class="path-ic known">✓</span>` : `<span class="path-ic ${now ? "now" : st}">${lk ? "·" : ""}</span>`;
       const label = st === "known" ? "Known" : now ? "Up next" : lk ? "Locked" : s.mastery != null ? `${pct(s.mastery)}%` : "Not started";
-      const inner = `${ic}<span class="grow">${esc(s.title)}</span><span class="st">${label}</span>`;
+      const inner = `${ic}<span class="grow">${esc(s.title)}${lk ? `<span class="path-why">${unlocksAfter(c, s)}</span>` : ""}</span><span class="st">${label}</span>`;
       h += s.moduleId ? `<a class="path-row${now ? " now" : ""}" href="#m-${c.id}-${s.moduleId}-lesson">${inner}</a>` : `<div class="path-row${now ? " now" : ""}">${inner}</div>`;
     }
   }
@@ -3240,7 +3259,7 @@ function skillDetail(c, s, locked) {
   else if (s.moduleId) action = `<a class="btn primary" href="#m-${c.id}-${s.moduleId}-lesson">Open module</a>`;
   else action = busyBox(mod) || `<button class="btn ${known ? "" : "primary"}" data-action="module" data-cid="${c.id}" data-skill="${s.id}" ${!S.sample ? "disabled" : ""}>${known ? "Study anyway" : lk ? "Study it now anyway" : "Generate module"}</button>`;
   return `<section class="card pad stack skilldetail" aria-label="Selected skill"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="small muted">${esc(unit ? unit.title : "")}</div><h3 style="font-size:22px">${esc(s.title)}</h3></div><div class="row" style="gap:6px">${confirmPill(s)}${lk ? `<span class="pill">Locked</span>` : pill(s.mastery, c.id + ":" + s.id, 200)}</div></div>${bar(s.mastery)}<p style="margin:0">${esc(s.summary)}</p>
-${lk ? `<p class="small muted" style="margin:0">Unlocks when you finish these or they reach 60%: ${(s.prereqs || []).filter(p => !prereqMet(c, p)).map(p => esc(byId[p]?.title || p)).join(", ")}.</p>` : ""}
+${lk ? `<p class="small muted" style="margin:0">${unlocksAfter(c, s)}</p>` : ""}
 <div class="row small muted" style="gap:20px">${(s.prereqs || []).length ? `<span>Builds on: ${s.prereqs.map(p => esc(byId[p]?.title || p)).join(", ")}</span>` : `<span>A foundation skill</span>`}${unlocks.length ? `<span>Leads to: ${unlocks.map(x => esc(x.title)).join(", ")}</span>` : ""}${s.nextReview ? `<span>${relDue(s.nextReview)}</span>` : ""}</div>
 ${s.gaps && s.gaps.length && !known ? `<div><div class="small" style="font-weight:600">Gaps from your answers</div><ul class="gaps">${s.gaps.slice(0, 4).map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
 <div class="row">${action}</div>${errBox(mod)}</section>`;
@@ -3250,7 +3269,7 @@ function skillList(c) {
   let h = "";
   for (const u of c.units) {
     const sks = c.skills.filter(s => s.unit === u.id); if (!sks.length) continue;
-    h += `<section class="unit"><div class="unit-head"><h2>${esc(u.title)}</h2></div><div class="card" style="padding:0 16px">${sks.map(s => `<div class="skill"><div><div class="t">${esc(s.title)}</div><div class="small muted">${esc(s.summary)}</div>${s.prereqs && s.prereqs.length ? `<div class="small muted" style="margin-top:4px">Builds on: ${s.prereqs.map(p => esc(byId[p] ? byId[p].title : p)).join(", ")}</div>` : ""}${s.gaps && s.gaps.length && status(s.mastery) !== "known" ? `<ul class="gaps">${s.gaps.slice(0, 3).map(g => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}</div><div class="meta">${confirmPill(s)}${pill(s.mastery, c.id + ":" + s.id, 200)}${bar(s.mastery)}${s.nextReview ? `<span class="small muted">${relDue(s.nextReview)}</span>` : ""}</div></div>`).join("")}</div></section>`;
+    h += `<section class="unit"><div class="unit-head"><h2>${esc(u.title)}</h2></div><div class="card" style="padding:0 16px">${sks.map(s => `<div class="skill"><div><div class="t">${esc(s.title)}</div><div class="small muted">${esc(s.summary)}</div>${s.prereqs && s.prereqs.length ? `<div class="small muted" style="margin-top:4px">Builds on: ${s.prereqs.map(p => esc(byId[p] ? byId[p].title : p)).join(", ")}</div>` : ""}${isLocked(c, s) ? `<div class="small muted skill-why">${unlocksAfter(c, s)}</div>` : ""}${s.gaps && s.gaps.length && status(s.mastery) !== "known" ? `<ul class="gaps">${s.gaps.slice(0, 3).map(g => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}</div><div class="meta">${confirmPill(s)}${pill(s.mastery, c.id + ":" + s.id, 200)}${bar(s.mastery)}${s.nextReview ? `<span class="small muted">${relDue(s.nextReview)}</span>` : ""}</div></div>`).join("")}</div></section>`;
   }
   return h;
 }
@@ -3370,7 +3389,7 @@ function preIntroCard(c) {
 <ol><li><b>Round 1 · ${n} questions, roughly ${Math.max(5, n)} minutes.</b> One question per skill, mixing multiple choice and short answer. It finds what you already know, so your lessons can skip it.</li>
 <li><b>Round 2 · up to 6 follow-ups, only if they're needed.</b> A different angle where you were partly right, and a harder question where you did well, to check it wasn't luck.</li></ol>
 <p style="margin:0"><b>"I don't know this yet" is a good answer.</b> A lucky guess hides a gap, and then Rootwork skips something you need. There's no time limit.</p>
-<div class="conf-explain stack" style="gap:6px"><b>The "How sure?" buttons on each question</b><ul><li><b>Guessing:</b> a right answer counts for half, since it may have been luck.</li><li><b>Think so:</b> a right answer counts nearly in full.</li><li><b>Sure:</b> if the answer turns out wrong, it's noted as a likely misconception, and your lesson takes it on directly.</li><li><b>Not sure?</b> Pick Guessing and answer anyway. Use "I don't know this yet" only when you have no idea.</li></ul></div>
+<div class="conf-explain stack" style="gap:6px"><b>The "How sure?" buttons on each question</b><p style="margin:0">"I don't know this yet" skips a question; the confidence buttons are for when you do answer.</p><ul><li><b>Guessing:</b> a right answer counts for half, since it may have been luck.</li><li><b>Think so:</b> a right answer counts nearly in full.</li><li><b>Sure:</b> if the answer turns out wrong, it's noted as a likely misconception, and your lesson takes it on directly.</li><li><b>Not sure?</b> Pick Guessing and answer anyway. Use "I don't know this yet" only when you have no idea.</li></ul></div>
 <div class="row"><button class="btn primary" data-action="pre-begin" data-cid="${c.id}">Begin</button><span class="small muted" role="status">${ready}</span></div></section>`;
 }
 // After the pre-test: each skill rises in with its status color, then the first lesson to start.
@@ -3429,33 +3448,39 @@ function startPretest(cid) {
 function viewPretest(c) {
   if (c.status === "mapping") return `<div style="--c:${colorOf(c)}">${courseHero(c, "")}${upNextCard(c)}</div>`;
   const p = c.pretest, r1 = p.rounds[0], r2 = p.rounds[1];
-  let h = `<div class="page-head"><div><a href="#c-${c.id}-classwork" class="small back-link">${I.back}Classwork</a><h1 style="margin-top:6px">Pre-test</h1></div>${p.done ? `<span class="pill known">Finished · ${p.pct}%</span>` : ""}</div><div class="stack" style="max-width:860px">`;
-  if (p.done) h += resultsHtml(c);
-  if ((S.preIntro || {})[c.id] && !(S.preBegun || {})[c.id] && !(r1 && r1.submission)) return h + preIntroCard(c) + "</div>";
-  if (!r1 && needsMapReview(c)) return h + mapReviewCard(c) + "</div>";
+  const head = `<div class="page-head"><div><a href="#c-${c.id}-classwork" class="small back-link">${I.back}Classwork</a><h1 style="margin-top:6px">Pre-test</h1></div>${p.done ? `<span class="pill known">Finished · ${p.pct}%</span>` : ""}</div>`;
+  const col = inner => head + `<div class="stack" style="max-width:860px">${inner}</div>`;
+  let h = p.done ? resultsHtml(c) : "";
+  if ((S.preIntro || {})[c.id] && !(S.preBegun || {})[c.id] && !(r1 && r1.submission)) return col(h + preIntroCard(c));
+  if (!r1 && needsMapReview(c)) return col(h + mapReviewCard(c));
   if (!r1) {
     const k = `pre:${c.id}:1`;
-    h += `<div class="card pad stack"><p style="margin:0">One question per skill, about ${c.skills.length} in all, mixing multiple choice and short answer. Answer honestly and use <b>I don't know this yet</b> instead of guessing: this test exists to skip what you already know, and guesses make it less accurate. If you do well, a short second round checks that it wasn't luck.</p>${busyBox(k) || `<div><button class="btn primary" data-action="pre-start" data-cid="${c.id}" ${!S.sample ? "disabled" : ""}>Start pre-test</button></div>`}${errBox(k)}</div>`;
-    return h + "</div>";
+    return col(h + `<div class="card pad stack"><p style="margin:0">One question per skill, about ${c.skills.length} in all, mixing multiple choice and short answer. Answer honestly and use <b>I don't know this yet</b> instead of guessing: this test exists to skip what you already know, and guesses make it less accurate. If you do well, a short second round checks that it wasn't luck.</p>${busyBox(k) || `<div><button class="btn primary" data-action="pre-start" data-cid="${c.id}" ${!S.sample ? "disabled" : ""}>Start pre-test</button></div>`}${errBox(k)}</div>`);
   }
-  const k1 = `pre:${c.id}:1`;
-  h += `<h2 style="font-size:20px">Round 1</h2>`;
-  if (r1.submission) h += scoreBox(r1.submission, `<b>Round 1 score</b>`);
-  h += questionsHtml(k1, c, r1.questions, r1.submission, !!S.busy[k1]);
-  if (!r1.submission) return h + submitBar(k1, "pre-submit", `data-cid="${c.id}" data-round="1"`) + "</div>";
-  if (p.done) return h + (r2 ? `<h2 style="font-size:20px;margin-top:12px">Round 2</h2>${r2.submission ? scoreBox(r2.submission, "<b>Round 2 score</b>") : ""}${questionsHtml(`pre:${c.id}:2`, c, r2.questions, r2.submission, true)}` : "") + `<div><a class="btn primary" href="#c-${c.id}-skills">See your skill tree</a></div></div>`;
+  const k1 = `pre:${c.id}:1`, k2 = `pre:${c.id}:2`;
+  h += `<h2 style="font-size:20px">Round 1</h2>` + questionsHtml(k1, c, r1.questions, r1.submission, !!S.busy[k1]);
+  if (!r1.submission) return col(h + submitBar(k1, "pre-submit", `data-cid="${c.id}" data-round="1"`));
+  // Once round 1 is graded, the scores sit in a panel that stays beside the questions while scrolling (above them on small screens).
+  const two = inner => head + `<div class="pre-wrap">${preSide(c)}<div class="stack pre-main">${inner}</div></div>`;
+  if (p.done) return two(h + (r2 ? `<h2 style="font-size:20px;margin-top:12px">Round 2</h2>${questionsHtml(k2, c, r2.questions, r2.submission, true)}` : "") + `<div><a class="btn primary" href="#c-${c.id}-skills">See your skill tree</a></div>`);
   const targets = p.targets || [];
-  const k2 = `pre:${c.id}:2`;
   if (!r2) {
     const a2 = rise("r2:" + c.id);
     h += `<div class="card pad stack ${a2.cls}"${a2.style}>${targets.length ? `<div class="kicker">Round 1 done</div>` : ""}<h3>${targets.length ? `Round 2: ${targets.length} follow-up question${targets.length > 1 ? "s" : ""}` : "Pre-test complete"}</h3>${targets.length ? `<p style="margin:0" class="muted">Round 2 follows up on round 1: a different angle where you were partly right, and a harder question where you did well, to check it wasn't luck. Then your skill tree is set.</p>` : ""}${busyBox(k2) || `<div class="row">${targets.length ? `<button class="btn primary" data-action="pre-gen" data-cid="${c.id}" data-round="2" ${!S.sample ? "disabled" : ""}>Start round 2</button><button class="btn" data-action="pre-finish" data-cid="${c.id}">Skip and finish</button>` : `<button class="btn primary" data-action="pre-finish" data-cid="${c.id}">Finish and see my skill tree</button>`}</div>`}${errBox(k2)}</div>`;
-    return h + "</div>";
+    return two(h);
   }
-  h += `<h2 style="font-size:20px;margin-top:12px">Round 2</h2>`;
-  if (r2.submission) h += scoreBox(r2.submission, "<b>Round 2 score</b>");
-  h += questionsHtml(k2, c, r2.questions, r2.submission, !!S.busy[k2]);
-  if (!r2.submission) return h + submitBar(k2, "pre-submit", `data-cid="${c.id}" data-round="2"`) + "</div>";
-  return h + `<div><button class="btn primary" data-action="pre-finish" data-cid="${c.id}">Finish and see my skill tree</button></div></div>`;
+  h += `<h2 style="font-size:20px;margin-top:12px">Round 2</h2>` + questionsHtml(k2, c, r2.questions, r2.submission, !!S.busy[k2]);
+  if (!r2.submission) return two(h + submitBar(k2, "pre-submit", `data-cid="${c.id}" data-round="2"`));
+  return two(h + `<div><button class="btn primary" data-action="pre-finish" data-cid="${c.id}">Finish and see my skill tree</button></div>`);
+}
+// The pre-test score panel: each graded round's score, and the way into round 2 when it's next.
+function preSide(c) {
+  const p = c.pretest, r1 = p.rounds[0], r2 = p.rounds[1], k2 = `pre:${c.id}:2`, n = (p.targets || []).length;
+  const score = (label, sub) => `<div class="ps-score"><div class="kicker">${label}</div><div class="big">${sub.pct}%</div><div class="small muted">Turned in ${fmtDate(sub.at)}</div></div>`;
+  let h = score("Round 1 score", r1.submission);
+  if (r2 && r2.submission) h += score("Round 2 score", r2.submission);
+  if (!p.done && !r2 && n) h += `<div class="ps-next">${S.busy[k2] ? `<span class="small muted" role="status">Writing round 2…</span>` : `<button class="btn primary" data-action="pre-gen" data-cid="${c.id}" data-round="2" ${!S.sample ? "disabled" : ""}>Ready for round 2?</button>`}<span class="small muted">${n} follow-up question${n > 1 ? "s" : ""} to check round 1 wasn't luck.</span></div>`;
+  return `<aside class="card pre-side" aria-label="Pre-test score">${h}</aside>`;
 }
 function viewReview(c) {
   const k = "rev:" + c.id, rv = c.review, due = dueSkills(c);
@@ -3533,7 +3558,7 @@ ${!(m.lesson.terms || []).length ? `<div class="card pad row" style="justify-con
   }
   const work = `<aside class="card work"><h3>Your work</h3><div class="stack" style="gap:6px;align-items:flex-start">${pill(sk.mastery, c.id + ":" + sk.id, 250)}<div class="bar ${status(sk.mastery)}" style="align-self:stretch"><i style="width:${sk.mastery == null ? 0 : Math.max(3, pct(sk.mastery))}%"></i></div></div><div class="line"><span>Assignment</span><b>${a ? a.pct + "%" : "Not turned in"}</b></div><div class="line"><span>Quiz</span><b>${q ? q.pct + "%" : "Not taken"}</b></div>${m.quiz.attempts > 1 ? `<div class="line"><span>Quiz attempts</span><b>${m.quiz.attempts}</b></div>` : ""}<a class="btn" href="#c-${c.id}-classwork">${I.back}Classwork</a></aside>`;
   const focusBtn = tab === "lesson" ? `<button class="btn ghost sm" data-action="focus" aria-pressed="${!!S.focus}">${S.focus ? "Exit focus" : "Focus mode"}</button>` : "";
-  return `<div style="--c:${colorOf(c)}"><header class="hero"><div><a href="#c-${c.id}-classwork" class="small back-link">${I.back}Classwork</a><div class="kicker">${esc(sk.title)} · ${esc(c.title)}</div><h1>${esc(m.title)}</h1></div>${focusBtn}</header><nav class="tabs" aria-label="Module sections">${tabs.map(([k, l]) => `<a href="#m-${c.id}-${mid}-${k}" class="${tab === k ? "on" : ""}">${l}${k === "assignment" && a ? " ✓" : k === "quiz" && q ? " ✓" : ""}</a>`).join("")}</nav><div class="two right"><div class="stack">${body}</div>${work}</div></div>`;
+  return `<div style="--c:${colorOf(c)}"><header class="hero"><div><a href="#c-${c.id}-classwork" class="small back-link">${I.back}Classwork</a><div class="kicker">${esc(sk.title)}</div><h1>${esc(m.title)}</h1></div>${focusBtn}</header><nav class="tabs" aria-label="Module sections">${tabs.map(([k, l]) => `<a href="#m-${c.id}-${mid}-${k}" class="${tab === k ? "on" : ""}">${l}${k === "assignment" && a ? " ✓" : k === "quiz" && q ? " ✓" : ""}</a>`).join("")}</nav><div class="two right"><div class="stack">${body}</div>${work}</div></div>`;
 }
 
 // ---------- events ----------
@@ -3545,13 +3570,17 @@ document.addEventListener("input", e => {
     const d = ((S.drafts[key] ||= {})[qid] ||= {});
     if (kind === "text") d.text = el.value;
     if (kind === "choice") d.choice = Number(el.value);
-    if (kind === "idk") { d.idk = el.checked; render(); }
+    if (kind === "idk") { d.idk = el.checked; if (d.idk) { delete d.text; delete d.choice; delete d.conf; } render(); } // skipping clears what was typed or picked
     if (kind === "conf") d.conf = Number(el.value);
     if (S.confirm[key]) { delete S.confirm[key]; delete S.errors[key]; }
     paintProgress(key);
     saveDraftSoon(key);
   }
 });
+// The menu stays collapsed after unpinning until the pointer leaves it or focus moves to another link in it.
+function openRail() { if (!S.railShut) return; S.railShut = false; document.querySelector(".rail.shut")?.classList.remove("shut"); }
+document.addEventListener("mouseout", e => { if (S.railShut && e.target.closest?.(".rail") && !(e.relatedTarget && e.relatedTarget.closest?.(".rail"))) openRail(); });
+document.addEventListener("focusin", e => { if (S.railShut && e.target.closest?.(".rail") && e.target.id !== "rail-pin") openRail(); });
 document.addEventListener("submit", e => {
   e.preventDefault();
   const f = e.target.dataset.form;
@@ -3572,7 +3601,7 @@ document.addEventListener("click", e => {
     case "map-confirm": confirmMap(cid); break;
     case "set-toggle": { const set = new Set((S.setRemove ||= {})[cid] || []), id = b.dataset.skill; set.has(id) ? set.delete(id) : set.add(id); S.setRemove[cid] = [...set]; render(); break; }
     case "set-remove": removeFromSettings(cid); break;
-    case "rail-pin": S.railPin = !S.railPin; try { localStorage.setItem("rw-rail-pin", S.railPin ? "1" : "0"); } catch {} render(); break;
+    case "rail-pin": S.railPin = !S.railPin; S.railShut = !S.railPin; try { localStorage.setItem("rw-rail-pin", S.railPin ? "1" : "0"); } catch {} render(); if (S.railShut) document.activeElement?.blur(); break;
     case "welcome-done": markWelcomed(); S.enterAt = null; go(S.loaded && Object.keys(S.courses).length ? "" : "new"); break;
     case "pre-begin": {
       (S.preBegun ||= {})[cid] = true; render();
