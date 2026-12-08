@@ -58,9 +58,9 @@ For Tester 1, the pre-test seemed to stop after round 1. The grader wasn't sure 
 
 *One run = the skill map, the pre-test, grading, and the first lesson with its assignment and quiz.*
 
-**Per run:** $0.46, the average of 4 real classes (range $0.34–$0.64), from the backend's log of every model call. Everything to date has cost about $2.06.
+**Per run:** $0.43, the average of 10 runs on 10 different topics (range $0.38–$0.50), from the backend's log of every model call. The lesson set is the biggest share (33%), then the first pre-test round (26%). Everything to date, including development and testing, has cost about $6.63.
 
-**At 50 users:** about $120 a month (around $2.40 per user), assuming 2 classes per user per month with about 5 lessons each, plus about $7 a month for a small hosted server.
+**At 50 users:** about $118 a month (around $2.36 per user), assuming 2 classes per user per month with about 5 lessons each, plus about $7 a month for a small server that keeps its data. Only the first run is measured; I haven't finished a whole course yet, so later lessons are an estimate. If they cost more than I think, it's closer to $190 a month, so I'd plan for $120–$190.
 
 ## My call
 

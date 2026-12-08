@@ -39,9 +39,9 @@ The learner reviews the skill map before the pre-test and removes skills that do
 
 *One run = the skill map, the pre-test, grading, and the first lesson with its assignment and quiz.*
 
-- **Cost per run:** `$0.46`, the average of 4 real classes (range $0.34–$0.64)
-- **How you measured it:** The backend logs the model, tokens and cost of every OpenRouter call, and `npm run cost` totals them per class. I averaged the 4 real classes that reached a first lesson. That's fewer than ten runs so far. Everything to date, including tests, has cost about $2.06.
-- **50 users a month:** If each user takes 2 classes a month with about 5 lessons each, a class costs about $1.15 in model calls. That's about $115 a month for 50 users, plus about $7 a month for a small hosted server: roughly $120 a month, or about $2.40 per user.
+- **Cost per run:** `$0.43`, the average of 10 runs (range $0.38–$0.50)
+- **How you measured it:** The backend logs the model, tokens and cost of every OpenRouter call, and `npm run cost` totals them per class. I did 10 full runs on 10 different topics (scripted answers) and divided the $4.33 total by ten; one extra failed run cost another $0.24 (TEST_LOG.md). Everything to date, including development and testing, has cost about $6.63.
+- **50 users a month:** If each user takes 2 classes a month with about 5 lessons each, a class costs about $1.11 in model calls ($0.43 for the first run plus about $0.17 for each of 4 more lessons). That's about $111 a month for 50 users, plus about $7 a month for a small server that keeps its data (a free tier would lose it on restart): roughly $118 a month, or about $2.36 per user. Only the first run is measured. No class has gone past its second lesson, so the $0.17 for each later lesson is an estimate, and the log suggests it may be low: one lesson call alone averages $0.13, before that lesson's quiz and grading. At $0.25 a lesson it's about $150 a month; at $0.35, about $190. Users who stop after a lesson or two would pull it back toward $118, so I'd plan for $120–$190.
 
 ## 7. Your first 50 users
 
