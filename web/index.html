@@ -65,7 +65,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .crumb { color: var(--muted); font-size: 15px; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .crumb a { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar .spacer { flex: 1; }
-.shell { display: grid; grid-template-columns: 260px 1fr; min-height: calc(100% - 60px); }
+.shell { display: grid; grid-template-columns: 72px 1fr; min-height: calc(100% - 60px); }
+.shell.pinned { grid-template-columns: 260px 1fr; }
+.shell.bare { grid-template-columns: 1fr; }
 .rail { border-right: 1px solid var(--line); padding: 12px 10px; background: var(--surface); position: sticky; top: 60px; height: calc(100vh - 60px); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
 .rail a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 0 24px 24px 0; margin-left: -10px; padding-left: 22px; color: var(--ink); font-weight: 500; }
 .rail a:hover { background: var(--surface-2); text-decoration: none; }
@@ -86,7 +88,7 @@ main { min-width: 0; padding: 24px clamp(16px, 3vw, 40px) 64px; view-transition-
 @keyframes page-fade { from { opacity: 0; } }
 main.fade-in { animation: page-fade .26s ease both; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(page), ::view-transition-new(page), ::view-transition-old(root), ::view-transition-new(root) { animation: none; } main.fade-in { animation: none; } }
-@media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .rail { display: none; } }
+@media (max-width: 900px) { .shell, .shell.pinned { grid-template-columns: 1fr; } .rail { display: none; } }
 
 /* Common */
 .btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--ink); white-space: nowrap; }
@@ -734,6 +736,126 @@ main:has(.roots-page) { padding-top: 16px; padding-bottom: 16px; }
 .read-prog { position: fixed; top: 60px; left: 0; right: 0; height: 3px; z-index: 11; pointer-events: none; }
 .read-prog i { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
 @media (prefers-reduced-motion: reduce) { .rise { animation: none; } .root-load path, .root-load .r1, .root-load .r2, .root-load .r3 { animation: none; stroke-dashoffset: 0; opacity: 1; } .qprog-track i { transition: none; } }
+/* Polish pass (Dec 8): collapsible side menu, class settings, home, welcome page, micro-animations.
+   Entrance motion is timed from when the page opened (--enter, a negative time set on <main> by render()), so a re-render
+   continues an animation instead of replaying it. Every new animation and transition sits inside
+   prefers-reduced-motion: no-preference; with reduced motion everything appears in its final state. */
+:root { --enter: -100s; }
+
+/* Side menu: a slim icon rail that widens over the page on hover or keyboard focus; pinned, it takes its full column. */
+.rail { width: 72px; z-index: 8; overflow-x: hidden; }
+.shell.pinned .rail { width: 260px; }
+.rail a, .rail-pin { white-space: nowrap; }
+.rail .ri { width: 28px; height: 28px; flex: none; display: grid; place-items: center; }
+.rail .rl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rail-pin { margin-top: auto; display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 22px; margin-left: -10px; border: 0; border-radius: 0 24px 24px 0; background: transparent; color: var(--muted); font-weight: 500; cursor: pointer; text-align: left; }
+.rail-pin:hover { background: var(--accent-soft); color: var(--ink); }
+.rail-pin[aria-pressed="true"] { color: var(--accent); }
+.rail-pin[aria-pressed="true"] svg path:first-child { fill: currentColor; }
+.shell:not(.pinned) .rail:is(:hover, :focus-within) { width: 260px; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 14px 0 34px rgba(20,50,30,.14); }
+.shell:not(.pinned) .rail:not(:hover):not(:focus-within) :is(.rl, .label) { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .rail { transition: width .24s cubic-bezier(.2,.8,.2,1), box-shadow .24s, background-color .24s; }
+  .rail .rl, .rail .label { transition: opacity .2s; }
+  .shell:not(.pinned) .rail:hover { transition-delay: .12s; }
+  .shell:not(.pinned) .rail:hover .rl, .shell:not(.pinned) .rail:hover .label { transition-delay: .18s; }
+  .shell:not(.pinned) .rail:focus-within, .shell:not(.pinned) .rail:focus-within :is(.rl, .label) { transition-delay: 0s; }
+}
+/* Reduced motion: no slide, but still a short pause so a passing pointer doesn't flick it open. */
+@media (prefers-reduced-motion: reduce) { .shell:not(.pinned) .rail:hover:not(:focus-within) { transition: width 0s .12s, background-color 0s .12s, box-shadow 0s .12s; } }
+
+/* Footer */
+.foot { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--hair); display: flex; gap: 18px; align-items: center; font-size: 13px; color: var(--muted); }
+.foot a { color: var(--muted); font-weight: 600; }
+.foot a:hover { color: var(--accent); }
+
+/* Root illustration (welcome page and home) */
+.root-art { display: block; width: 100%; height: auto; overflow: visible; }
+.root-art .soil { stroke: var(--line); stroke-width: 2; stroke-linecap: round; fill: none; }
+.root-art .rt { fill: none; stroke: var(--bark); stroke-linecap: round; }
+.root-art .rt.hair { stroke-width: 1.4; opacity: .55; }
+.root-art .stem { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; }
+.root-art .leaf { fill: var(--accent); }
+.root-art .bud { stroke: var(--surface); stroke-width: 3; }
+.root-art .bud.good { fill: var(--good); } .root-art .bud.warn { fill: var(--warn); } .root-art .bud.acc { fill: var(--accent); }
+.draw { stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+/* Home */
+.home-hero > :not(.hh-art) { position: relative; max-width: min(100%, 640px); }
+.home-hero { min-height: 196px; }
+.hh-art { position: absolute; right: 8px; top: -6px; width: 200px; opacity: .5; pointer-events: none; }
+@media (max-width: 760px) { .hh-art { display: none; } }
+.continue-home { display: flex; gap: 22px; align-items: flex-start; padding: 26px; border-left: 4px solid var(--c); }
+.continue-home h2 { font-size: 30px; margin: 6px 0 8px; }
+.continue-home p { margin: 0 0 16px; color: var(--muted); max-width: 62ch; }
+.continue-home .feat-class { margin-top: 6px; }
+.continue-home .meta { font-size: 13px; color: var(--muted); }
+@media (max-width: 560px) { .continue-home { flex-direction: column; } }
+.also { padding: 6px 20px 4px; margin-top: 14px; }
+.also .kicker { padding: 12px 4px 4px; }
+.also .un-list { margin-top: 0; border-top: 0; }
+.also .un-row:last-child { border-bottom: 0; }
+.ring-emb { position: relative; width: var(--box); height: var(--box); flex: none; display: grid; place-items: center; }
+.ring-emb > svg { position: absolute; inset: 0; }
+.ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 4; }
+.ring-fg { fill: none; stroke: var(--good); stroke-width: 4; stroke-linecap: round; }
+.cc-top .ring-emb { margin: -8px 0 -8px -8px; }
+.cc-pct { font-family: var(--font-display); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+.cc-pct span { font-size: 13px; color: var(--muted); font-family: var(--font-body); font-weight: 600; margin-left: 2px; }
+
+/* Welcome page */
+.welcome { max-width: 1080px; margin: 0 auto; padding: 8px 0 24px; }
+.wl-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 32px; align-items: center; min-height: 380px; }
+.wl-hero h1 { font-size: clamp(38px, 5.6vw, 62px); line-height: 1.05; margin: 10px 0 16px; }
+.wl-hero h1 em { font-style: italic; color: var(--accent); }
+.wl-hero .lead { font-size: 18px; color: var(--muted); max-width: 52ch; margin: 0 0 24px; }
+.btn.big { padding: 12px 26px; font-size: 16px; }
+.wl-art { max-width: 380px; justify-self: center; width: 100%; }
+@media (max-width: 760px) { .wl-hero { grid-template-columns: 1fr; } .wl-art { max-width: 260px; order: -1; } }
+.wl-steps { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 860px) { .wl-steps { grid-template-columns: 1fr; } }
+.wl-steps li { padding: 22px; display: flex; flex-direction: column; gap: 8px; }
+.wl-steps h3 { font-size: 21px; }
+.wl-steps p { margin: 0; color: var(--muted); }
+.wl-n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-weight: 700; font-size: 17px; margin-bottom: 4px; }
+.wl-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; color: var(--muted); font-size: 13px; }
+
+/* Class settings */
+.settings { max-width: 760px; }
+.settings h2 { font-size: 22px; }
+.settings .topic-note { font-size: 13px; color: var(--muted); }
+.danger-zone { border-color: color-mix(in srgb, var(--bad) 30%, var(--hair)); }
+.tabs a svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+
+/* Sprout: every "Know it" pill carries a small sprout; it grows when a skill has just reached Know it. */
+.sprout { width: 12px; height: 12px; flex: none; margin-left: -2px; overflow: visible; }
+.sprout .st { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.sprout .lf { fill: currentColor; transform-box: fill-box; }
+.sprout .lf.l { transform-origin: 100% 100%; } .sprout .lf.r { transform-origin: 0% 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn:active:not([disabled]) { transform: translateY(1px) scale(.97); transition-duration: .06s; }
+  .lift { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .lift:hover { transform: translateY(-3px); box-shadow: 0 14px 32px var(--accent-soft), var(--shadow); }
+  .enter { animation: enter-up .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--enter) + var(--i, 0) * 80ms); }
+  .bar > i { transform-origin: left; animation: bar-fill .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--enter) + 200ms); }
+  .pill.known, .pill.shaky, .pill.unknown, .pill.untested { animation: pill-pop .42s cubic-bezier(.3,1.5,.5,1) both; animation-delay: calc(var(--enter) + 240ms); }
+  .ring-fill { animation: ring-fill 1.2s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--enter) + 300ms + var(--i, 0) * 80ms); }
+  .draw { animation: draw 1.3s cubic-bezier(.45,0,.2,1) both; animation-delay: calc(var(--enter) + var(--dl, 0ms)); }
+  .root-art .bud, .root-art .leaf { transform-box: fill-box; transform-origin: center; animation: pop .5s cubic-bezier(.3,1.6,.5,1) both; animation-delay: calc(var(--enter) + var(--dl, 0ms)); }
+  .root-art .leaf { transform-origin: 50% 100%; }
+  .root-art .sway { transform-box: view-box; transform-origin: 180px 110px; animation: sway 7s ease-in-out infinite; }
+  .sprout.grow .st { animation: draw .45s ease-out both; animation-delay: var(--sp); }
+  .sprout.grow .lf { animation: leaf .55s cubic-bezier(.3,1.7,.5,1) both; animation-delay: calc(var(--sp) + 300ms); }
+  .sprout.grow .lf.r { animation-delay: calc(var(--sp) + 420ms); }
+}
+@keyframes enter-up { from { opacity: 0; transform: translateY(14px); } }
+@keyframes bar-fill { from { transform: scaleX(0); } }
+@keyframes pill-pop { from { opacity: 0; transform: scale(.7); } }
+@keyframes ring-fill { from { stroke-dashoffset: 100; } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-3deg); } }
+@keyframes leaf { from { transform: scale(0); } }
 </style>
 </head>
 <body>
@@ -758,7 +880,10 @@ const S = {
   profile: { name: "", age: "", background: "", prefs: "" },
   courses: {}, modules: {}, modCid: null, modUnsub: null,
   drafts: {}, busy: {}, errors: {}, confirm: {}, toast: "", lastRoute: "",
-  preIntro: {}, preBegun: {}, focus: (() => { try { return localStorage.getItem("rw-focus") === "1"; } catch { return false; } })()
+  preIntro: {}, preBegun: {}, focus: (() => { try { return localStorage.getItem("rw-focus") === "1"; } catch { return false; } })(),
+  // Remembered in this browser only: whether the side menu is pinned open, and whether the welcome page has been seen.
+  railPin: (() => { try { return localStorage.getItem("rw-rail-pin") === "1"; } catch { return false; } })(),
+  welcomed: (() => { try { return localStorage.getItem("rw-welcomed") === "1"; } catch { return true; } })()
 };
 
 // ---------- helpers ----------
@@ -779,7 +904,26 @@ function relDue(iso) {
 }
 function status(m) { if (m == null) return "untested"; if (m >= 0.8) return "known"; if (m >= 0.4) return "shaky"; return "unknown"; }
 const STATUS_LABEL = { known: "Know it", shaky: "Shaky", unknown: "New to you", untested: "Not tested" };
-const pill = m => { const s = status(m); return `<span class="pill ${s}">${STATUS_LABEL[s]}${m != null ? " · " + pct(m) + "%" : ""}</span>`; };
+// Every "Know it" pill carries a small sprout. Given the skill's key ("cid:sid"), the sprout grows if the skill has just
+// reached Know it in this visit (SPROUT_AT, set in trackKnown); dl delays the growth to follow an entrance animation.
+const SPROUT = '<svg class="sprout" viewBox="0 0 12 12" aria-hidden="true"><path class="st" d="M6 11.5V6" pathLength="1"/><path class="lf l" d="M6 7.6C3.8 7.6 2.3 6.3 2 4.2c2.2 0 3.7 1.3 4 3.4z"/><path class="lf r" d="M6 6.2c.3-2.2 1.8-3.6 4-3.8-.3 2.2-1.8 3.6-4 3.8z"/></svg>';
+const SPROUT_AT = {};
+function sproutSvg(key, dl) {
+  const at = key && SPROUT_AT[key];
+  if (at == null || reduceMotion()) return SPROUT;
+  return SPROUT.replace('class="sprout"', `class="sprout grow" style="--sp:${Math.round(dl - (performance.now() - at))}ms"`);
+}
+const pill = (m, key, dl = 0) => { const s = status(m); return `<span class="pill ${s}">${s === "known" ? sproutSvg(key, dl) : ""}${STATUS_LABEL[s]}${m != null ? " · " + pct(m) + "%" : ""}</span>`; };
+// Notes which skills just reached Know it. The first time a class is seen in this visit only sets the baseline,
+// so reloading the page never replays a sprout.
+function trackKnown() {
+  const now = performance.now(), seen = (S.knownSeen ||= {});
+  for (const c of Object.values(S.courses)) {
+    const ids = (c.skills || []).filter(s => status(s.mastery) === "known").map(s => s.id), prev = seen[c.id];
+    if (prev) for (const id of ids) if (!prev.has(id)) SPROUT_AT[c.id + ":" + id] = now;
+    seen[c.id] = new Set(ids);
+  }
+}
 const bar = m => `<div class="bar ${status(m)}"><i style="width:${m == null ? 0 : Math.max(3, pct(m))}%"></i></div>`;
 const colorOf = c => COLORS[(c && c.color) || 0] || COLORS[0];
 const draft = (form, field, fallback = "") => { const f = S.drafts[form]; return f && f[field] !== undefined ? f[field] : fallback; };
@@ -817,6 +961,8 @@ const I = {
   quiz: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3M9 11h.01M12 11h3M9 15h.01M12 15h3"/></svg>',
   map: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="M8.3 7.2 15.6 8M7 8.4l1.4 7.2M16.4 10l-5.6 6.4"/></svg>',
   back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  pin: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6l-1 6.2 3.2 3.3H6.8L10 9.7z"/><path d="M12 13v7.5"/></svg>',
+  gear: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   refresh: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>'
 };
 
@@ -2274,6 +2420,7 @@ function route() {
   if (h === "about-me") return { view: "profile" };
   if (h === "roots") return { view: "roots" };
   if (h === "practice") return { view: "practice" };
+  if (h === "welcome") return { view: "welcome" };
   if (p[0] === "c" && p[1]) return { view: "course", cid: p[1], tab: p[2] || "stream" };
   if (p[0] === "p" && p[1]) return { view: "pretest", cid: p[1] };
   if (p[0] === "r" && p[1]) return { view: "review", cid: p[1] };
@@ -2297,10 +2444,20 @@ function render() {
   // Re-renders during the fade continue it (negative delay) instead of restarting or cutting it.
   if (S.lastRoute != null && key !== S.lastRoute && !S.vtRender && !(wasRoot && isRoot) && !reduceMotion()) S.fadeAt = performance.now();
   const fadeT = S.fadeAt != null ? performance.now() - S.fadeAt : Infinity;
-  const fadeAttr = fadeT < 260 ? ` class="fade-in" style="animation-delay:${-Math.round(fadeT)}ms"` : "";
+  // Entrance animations (bars, pills, rings, staggered cards) are timed from when this page opened, passed down as --enter.
+  // The clock restarts on a route change and once when the saved classes first load.
+  const ready = S.booted && (!S.db || S.loaded);
+  if (key !== S.lastRoute || (ready && !S.wasReady) || S.enterAt == null) S.enterAt = performance.now();
+  if (ready) S.wasReady = true;
+  trackKnown();
+  const mainStyle = (fadeT < 260 ? `animation-delay:${-Math.round(fadeT)}ms;` : "") + `--enter:${-Math.round(performance.now() - S.enterAt)}ms`;
+  const mainAttr = (fadeT < 260 ? ` class="fade-in"` : "") + ` style="${mainStyle}"`;
   // Lesson focus mode: no side menu, and a thin bar showing how far through the lesson you've read.
-  const focus = inFocus(r);
-  app.innerHTML = topbar(r) + `<div class="shell${focus ? " focus" : ""}">${focus ? "" : rail(r)}<main id="main"${fadeAttr}>${notices()}${view(r)}</main></div>` + (focus ? `<div class="read-prog" aria-hidden="true"><i></i></div>` : "") + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : "");
+  // The welcome page is full width too. Leaving it for another page counts as having seen it.
+  const focus = inFocus(r), bare = isWelcome(r);
+  if (bare) S.welcomeShown = true; else if (S.welcomeShown && r.view !== "home") markWelcomed();
+  const shellCls = focus ? " focus" : bare ? " bare" : S.railPin ? " pinned" : "";
+  app.innerHTML = topbar(r) + `<div class="shell${shellCls}">${focus || bare ? "" : rail(r)}<main id="main"${mainAttr}>${notices()}${view(r)}${bare || r.view === "root" || r.view === "roots" ? "" : footer()}</main></div>` + (focus ? `<div class="read-prog" aria-hidden="true"><i></i></div>` : "") + (S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : "");
   if (key !== S.lastRoute) { if (!(wasRoot && isRoot)) window.scrollTo(0, 0); S.lastRoute = key; }
   syncScene(r.view === "root" ? r.slug : null);
   if (focus) paintRead();
@@ -2308,6 +2465,10 @@ function render() {
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({ preventScroll: true }); try { if (ss != null) el.setSelectionRange(ss, se); } catch {} } }
 }
 const inFocus = r => !!S.focus && r.view === "module" && !["assignment", "quiz"].includes(r.tab);
+// The welcome page: at #welcome, and in place of Home until this browser has seen it.
+const isWelcome = r => r.view === "welcome" || (r.view === "home" && !S.welcomed);
+function markWelcomed() { S.welcomed = true; S.welcomeShown = false; try { localStorage.setItem("rw-welcomed", "1"); } catch {} }
+const footer = () => `<footer class="foot"><span>Rootwork</span><a href="#welcome">How Rootwork works</a></footer>`;
 function setFocus(on) { S.focus = on; try { localStorage.setItem("rw-focus", on ? "1" : "0"); } catch {} render(); }
 function paintRead() {
   const bar = document.querySelector(".read-prog i"), art = document.querySelector("article.lesson"); if (!bar || !art) return;
@@ -2333,9 +2494,13 @@ function topbar(r) {
 }
 function rail(r) {
   const cs = Object.values(S.courses).sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
-  return `<nav class="rail" aria-label="Classes"><a href="#" class="${r.view === "home" ? "on" : ""}">${I.home}<span>Home</span></a><a href="#new" class="${r.view === "new" ? "on" : ""}">${I.plus}<span>New class</span></a><hr><div class="label">Enrolled</div>${cs.length ? cs.map(c => `<a href="#c-${c.id}-stream" class="${r.cid === c.id ? "on" : ""}"><span class="dot" style="background:${colorOf(c)}">${esc((c.title || "?").trim()[0].toUpperCase())}</span><span class="name">${esc(c.title)}</span></a>`).join("") : `<div class="small muted" style="padding:4px 12px">No classes yet</div>`}</nav>`;
+  // At rest only the icons and class letters show; hovering or tabbing into it widens it over the page.
+  const link = (href, on, ic, label) => `<a href="${href}" class="${on ? "on" : ""}"${on ? ' aria-current="page"' : ""}><span class="ri">${ic}</span><span class="rl">${label}</span></a>`;
+  const classes = cs.length ? cs.map(c => link(`#c-${c.id}-stream`, r.cid === c.id, "", esc(c.title)).replace('<span class="ri"></span>', `<span class="ri dot" style="background:${colorOf(c)}">${esc((c.title || "?").trim()[0].toUpperCase())}</span>`)).join("") : `<div class="small muted rl" style="padding:4px 12px">No classes yet</div>`;
+  return `<nav class="rail" aria-label="Classes">${link("#", r.view === "home", I.home, "Home")}${link("#new", r.view === "new", I.plus, "New class")}<hr><div class="label">Enrolled</div>${classes}<button class="rail-pin" id="rail-pin" data-action="rail-pin" aria-pressed="${!!S.railPin}"><span class="ri">${I.pin}</span><span class="rl">Keep menu open</span></button></nav>`;
 }
 function view(r) {
+  if (isWelcome(r)) return viewWelcome();
   if (!S.booted || (S.db && !S.loaded)) return `<div class="busy"><span class="spin"></span>Loading your classes…</div>`;
   if (r.view === "new") return viewNew();
   if (r.view === "profile") return viewProfile();
@@ -2361,17 +2526,33 @@ function nextText(c) {
 }
 function viewHome() {
   const cs = Object.values(S.courses).sort((a, b) => (a.updatedAt > b.updatedAt ? -1 : 1));
-  const profNudge = !S.profile.age && !S.profile.background ? `<div class="card pad row nudge"><div><div class="kicker">Make it yours</div><b>Tell Claude a little about yourself</b><div class="small muted">Your age, background and how you like things explained shape every lesson.</div></div><a class="btn" href="#about-me">Add details</a></div>` : "";
   const name = (S.profile.name || "").trim().split(/\s+/)[0];
-  const hero = (stats) => `<section class="home-hero"><svg class="hero-rings" viewBox="-300 -300 600 600" aria-hidden="true"><g class="spin-slow"><circle r="280"/><circle r="236" class="dash"/>${Array.from({ length: 48 }, (_, i) => `<line x1="0" y1="-280" x2="0" y2="${i % 4 ? -272 : -262}" transform="rotate(${i * 7.5})"/>`).join("")}</g><g class="spin-rev"><circle r="170" class="dash2"/><circle r="110"/></g></svg><div class="kicker">${esc(new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }))}</div><h1>${name ? "Welcome back, " + esc(name) : "Welcome to Rootwork"}</h1><div class="rule"><i></i></div><p>${stats}</p></section>`;
+  const hr = new Date().getHours(), part = hr >= 5 && hr < 12 ? "morning" : hr >= 12 && hr < 18 ? "afternoon" : "evening";
+  const hero = sub => `<section class="home-hero"><div class="hh-art" aria-hidden="true">${rootArt(true)}</div><div class="kicker enter" style="--i:0">${esc(new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }))}</div><h1 class="enter" style="--i:1">Good ${part}${name ? ", " + esc(name) : ""}</h1><div class="rule enter" style="--i:2"></div><p class="enter" style="--i:2">${sub}</p></section>`;
   if (!cs.length) {
-    return hero("Every class you take grows a new root.") + `<div class="card empty stack"><div><div class="kicker">First root</div><h2>Start your first class</h2><p class="muted" style="margin:0">Name any topic. Claude maps it into skills, gives you a pre-test to find what you already know, then writes modules only for the gaps.</p></div><div class="chips">${SUGGEST.map(s => `<button class="chip" data-action="suggest" data-topic="${esc(s)}">${esc(s)}</button>`).join("")}</div><div><a class="btn primary" href="#new">${I.plus}New class</a></div></div>`;
+    return hero("Every class you take grows a new root.") + `<div class="card empty stack enter" style="--i:3"><div><div class="kicker">First root</div><h2>Start your first class</h2><p class="muted" style="margin:0">Name any topic. Rootwork maps it into skills, gives you a pre-test to find what you already know, then writes lessons only for the gaps.</p></div><div class="chips">${SUGGEST.map(s => `<button class="chip" data-action="suggest" data-topic="${esc(s)}">${esc(s)}</button>`).join("")}</div><div><a class="btn primary" href="#new">${I.plus}New class</a></div></div>`;
   }
   const skills = cs.flatMap(c => c.skills || []), known = skills.filter(s => status(s.mastery) === "known").length, due = cs.reduce((t, c) => t + dueSkills(c).length, 0);
-  const stats = `${cs.length} class${cs.length > 1 ? "es" : ""} · ${known} skill${known === 1 ? "" : "s"} known${due ? ` · ${due} review${due > 1 ? "s" : ""} due` : ""}`;
-  const pool = practicePool(), streak = practiceStreak(), doneToday = S.practice && S.practice.lastDay === todayStr();
-  const strip = pool.length ? `<a class="card practice-strip" href="#practice"><span class="ps-ic">${I.bolt}</span><span class="grow"><span class="un-t">Daily practice</span><span class="small muted">${doneToday ? "Done for today. Another round is ready if you want it." : `${pool.length} questions mixed across your classes · about 10 minutes`}${streak ? ` · ${streak}-day streak` : ""}</span></span><span class="btn ${doneToday ? "" : "primary"} sm">${doneToday ? "Practice more" : "Start"}</span></a>` : "";
-  return hero(stats) + upNextPanel(cs) + `<div class="page-head" style="margin-top:36px"><div><div class="kicker">Enrolled</div><h1>Your classes</h1></div><a class="btn primary" href="#new">${I.plus}New class</a></div><div class="grid">${cs.map(courseCard).join("")}</div>`;
+  const stats = `${cs.length} class${cs.length > 1 ? "es" : ""} · ${known} skill${known === 1 ? "" : "s"} at Know it${due ? ` · ${due} review${due > 1 ? "s" : ""} due` : ""}`;
+  return hero(stats) + continueHome(cs) + `<div class="page-head enter" style="margin-top:36px;--i:5"><div><div class="kicker">Enrolled</div><h1>Your classes</h1></div><a class="btn primary" href="#new">${I.plus}New class</a></div><div class="grid">${cs.map((c, i) => courseCard(c, i)).join("")}</div>`;
+}
+// A quiet root system: a sprout above the soil, roots that grow down and branch, and skill buds at the tips.
+// It draws itself in once when the page opens (--enter); with reduced motion it is simply there.
+function rootArt(quiet = false) {
+  const roots = [
+    ["M180 110 C178 150 186 186 180 226 C175 258 182 288 179 318", 5, 250],
+    ["M181 140 C160 152 136 166 112 192", 3.5, 650], ["M182 160 C206 170 230 184 252 210", 3.5, 780],
+    ["M112 192 C100 208 94 226 90 250", 2.4, 1050], ["M112 192 C128 210 136 230 138 254", 2.4, 1130],
+    ["M252 210 C268 228 274 248 276 272", 2.4, 1180], ["M252 210 C240 230 232 246 226 268", 2.4, 1260],
+    ["M180 232 C164 246 150 262 142 290", 2.4, 1000], ["M181 250 C196 262 208 276 214 300", 2.4, 1080]
+  ];
+  const hair = [["M146 158 C136 150 128 148 116 150", 900], ["M222 178 C234 168 244 166 256 168", 980], ["M96 232 C84 236 76 244 70 256", 1350], ["M272 254 C284 256 292 262 298 272", 1400]];
+  const buds = [[90, 250, "good", 1650], [138, 254, "warn", 1720], [276, 272, "good", 1760], [226, 268, "acc", 1820], [142, 290, "warn", 1700], [214, 300, "good", 1780], [179, 318, "good", 1600]];
+  const p = (d, w, dl, cls = "rt") => `<path class="${cls} draw" d="${d}" pathLength="1" style="--dl:${dl}ms"${w ? ` stroke-width="${w}"` : ""}/>`;
+  return `<svg class="root-art${quiet ? " quiet" : ""}" viewBox="20 30 320 310" aria-hidden="true"><path class="soil" d="M34 110 H326"/>`
+    + `<g class="sway">${p("M180 110 C180 98 181 88 180 74", 0, 0, "stem")}<path class="leaf" style="--dl:380ms" d="M180 92 C164 92 152 82 150 66 C166 66 178 76 180 92Z"/><path class="leaf" style="--dl:480ms" d="M180 82 C182 66 194 56 212 54 C210 72 198 81 180 82Z"/></g>`
+    + roots.map(([d, w, dl]) => p(d, w, dl)).join("") + hair.map(([d, dl]) => p(d, 0, dl, "rt hair")).join("")
+    + buds.map(([x, y, k, dl]) => `<circle class="bud ${k}" cx="${x}" cy="${y}" r="${quiet ? 6 : 7.5}" style="--dl:${dl}ms"/>`).join("") + `</svg>`;
 }
 // Where to put a glyph's baseline so its ink sits at the center: half the ink height below center, ignoring the line box
 // entirely (serif capitals sit high in their line box, by an amount that depends on the font build the browser loads).
@@ -2407,14 +2588,21 @@ function stepFor(c) {
   if (n.kind === "retry") return { text: n.sk.title, sub: `Strengthen · ${pct(n.sk.mastery)}%`, summary: n.sk.summary, href: `#m-${c.id}-${n.sk.moduleId}-quiz`, cta: "Practice" };
   return { text: n.sk.title, sub: "Next lesson", summary: n.sk.summary, href: `#c-${c.id}-stream`, cta: "Start" };
 }
-function upNextPanel(cs) {
-  const steps = cs.map(c => ({ c, st: stepFor(c) })).filter(x => x.st);
-  const first = steps.find(x => x.st.summary) || steps[0];
+// Home's main card: the next step in the class you worked on most recently, with the other next steps listed under it.
+function continueHome(cs) {
+  const steps = cs.map(c => ({ c, st: stepFor(c) })).filter(x => x.st), first = steps[0];
   const rows = [];
   for (const c of cs) { const d = dueSkills(c).length; if (d) rows.push(`<a class="un-row" href="#r-${c.id}" style="--c:${colorOf(c)}"><span class="cdot"></span><span class="grow"><span class="un-t">Review ${d} skill${d > 1 ? "s" : ""}</span><span class="un-kick">${esc(c.title)}</span></span><span class="un-cta">Review →</span></a>`); }
-  for (const x of steps) if (x !== first) rows.push(`<a class="un-row" href="${x.st.href}" style="--c:${colorOf(x.c)}"><span class="cdot"></span><span class="grow"><span class="un-t">${esc(x.st.text)}</span><span class="un-kick">${esc(x.c.title)} · ${esc(x.st.sub)}</span></span><span class="un-cta">${x.st.cta} →</span></a>`);
-  const feat = first ? `<div class="feat" style="--c:${colorOf(first.c)}"><div class="feat-class"><span class="cdot"></span>${esc(first.c.title)} · ${esc(first.st.sub)}</div><h3>${esc(first.st.text)}</h3>${first.st.summary ? `<p>${esc(first.st.summary)}</p>` : ""}<div class="row"><a class="btn primary" href="${first.st.href}">${first.st.cta}</a><span class="meta">${esc(first.c.minutes)}-min session</span></div></div>` : `<p class="muted" style="margin:12px 0 0">You're all caught up. Every skill is rooted and nothing is due.</p>`;
-  return `<section class="card panel upnext" aria-label="Continue learning"><div class="kicker">Continue learning</div>${feat}${rows.length ? `<div class="un-list">${rows.slice(0, 5).join("")}</div>` : ""}</section>`;
+  for (const x of steps.slice(1)) rows.push(`<a class="un-row" href="${x.st.href}" style="--c:${colorOf(x.c)}"><span class="cdot"></span><span class="grow"><span class="un-t">${esc(x.st.text)}</span><span class="un-kick">${esc(x.c.title)} · ${esc(x.st.sub)}</span></span><span class="un-cta">${x.st.cta} →</span></a>`);
+  const main = first ? `<section class="card continue-home lift enter" style="--i:3;--c:${colorOf(first.c)}" aria-label="Continue where you left off">${ringEmblem(first.c, 60, 0)}<div class="grow"><div class="kicker">Continue where you left off</div><div class="feat-class"><span class="cdot"></span>${esc(first.c.title)} · ${esc(first.st.sub)}</div><h2>${esc(first.st.text)}</h2>${first.st.summary ? `<p>${esc(first.st.summary)}</p>` : ""}<div class="row"><a class="btn primary" href="${first.st.href}">${first.st.cta} →</a><span class="meta">${esc(first.c.minutes)}-min session</span></div></div></section>`
+    : `<section class="card pad enter" style="--i:3"><div class="kicker">All caught up</div><h2 style="font-size:24px;margin-top:6px">Every skill is rooted</h2><p class="muted" style="margin:6px 0 0">Nothing is waiting for you right now. Start a new class whenever you like.</p></section>`;
+  return main + (rows.length ? `<section class="card also enter" style="--i:4" aria-label="Also up next"><div class="kicker">Also up next</div><div class="un-list">${rows.slice(0, 5).join("")}</div></section>` : "");
+}
+// The class emblem inside a ring that fills to the share of skills at Know it.
+function ringEmblem(c, size, i) {
+  const total = (c.skills || []).length, known = (c.skills || []).filter(s => status(s.mastery) === "known").length, frac = total ? known / total : 0;
+  const box = size + 22, h = box / 2, r = size / 2 + 8;
+  return `<span class="ring-emb" style="--box:${box}px"><svg viewBox="0 0 ${box} ${box}" width="${box}" height="${box}" aria-hidden="true"><circle class="ring-bg" cx="${h}" cy="${h}" r="${r}"/>${frac ? `<circle class="ring-fg ring-fill" style="--i:${i}" cx="${h}" cy="${h}" r="${r}" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - Math.round(frac * 100)}" transform="rotate(-90 ${h} ${h})"/>` : ""}</svg>${emblem(c, size)}</span>`;
 }
 function rootsPreview(cs) {
   const groups = rootGroups(), done = cs.filter(c => c.completedAt).length;
@@ -2427,9 +2615,16 @@ function rootsMini() {
   const x0 = Math.min(...xs, -400) - 60, x1 = Math.max(...xs, 400) + 60, y1 = Math.max(...ys) + 60, top = -360;
   return `<svg class="mini-roots" viewBox="${x0.toFixed(0)} ${top} ${(x1 - x0).toFixed(0)} ${(y1 - top).toFixed(0)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><linearGradient id="miniWood" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${y1.toFixed(0)}"><stop offset="0" class="g-w0"/><stop offset=".45" class="g-w2"/><stop offset="1" class="g-w3"/></linearGradient></defs><line x1="${x0}" y1="-20" x2="${x1}" y2="-20" class="mr-ground"/><g class="mr-a">${parts.map(d => `<path d="${d}"/>`).join("")}</g><g class="mr-b">${parts.map(d => `<path d="${d}"/>`).join("")}</g><path class="mr-trunk" d="${TRUNK_D}"/></svg>`;
 }
-function courseCard(c) {
+function courseCard(c, i = 0) {
   const total = (c.skills || []).length, known = (c.skills || []).filter(s => status(s.mastery) === "known").length, due = dueSkills(c).length;
-  return `<article class="card ccard" style="--c:${colorOf(c)}"><div class="cc-top">${emblem(c, 56)}<div class="grow"><div class="kicker">${esc({ overview: "Overview", working: "Working", deep: "Deep" }[c.depth] || "Working")} · ${esc(c.minutes)} min</div><h2><a href="#c-${c.id}-stream">${esc(c.title)}</a></h2></div></div><div class="rule"><i></i></div><div class="cbody"><div class="next">${nextText(c)}</div>${total ? `<div class="stack" style="gap:6px"><div class="row small muted" style="justify-content:space-between"><span>${known} of ${total} skills known</span>${due ? `<span class="pill shaky">${due} to review</span>` : ""}</div><div class="bar known"><i style="width:${total ? Math.max(2, Math.round(100 * known / total)) : 0}%"></i></div></div>` : ""}</div><div class="cfoot"><a class="btn ghost sm" href="#c-${c.id}-classwork">Classwork</a><a class="btn ghost sm" href="#c-${c.id}-skills">Skill tree</a></div></article>`;
+  return `<article class="card ccard enter" style="--c:${colorOf(c)};--i:${6 + i}"><div class="cc-top">${ringEmblem(c, 52, 6 + i)}<div class="grow"><div class="kicker">${esc({ overview: "Overview", working: "Working", deep: "Deep" }[c.depth] || "Working")} · ${esc(c.minutes)} min</div><h2><a href="#c-${c.id}-stream">${esc(c.title)}</a></h2></div>${total ? `<div class="cc-pct" aria-label="${pct(known / total)}% of skills at Know it">${pct(known / total)}<span>%</span></div>` : ""}</div><div class="rule"><i></i></div><div class="cbody"><div class="next">${nextText(c)}</div>${total ? `<div class="row small muted" style="justify-content:space-between;margin-top:6px"><span>${known} of ${total} skills at Know it</span>${due ? `<span class="pill shaky">${due} to review</span>` : ""}</div>` : ""}</div><div class="cfoot"><a class="btn ghost sm" href="#c-${c.id}-classwork">Classwork</a><a class="btn ghost sm" href="#c-${c.id}-skills">Skill tree</a><a class="btn ghost sm" href="#c-${c.id}-settings">Settings</a></div></article>`;
+}
+// The welcome page: shown once per browser in place of Home, and any time from the footer link.
+function viewWelcome() {
+  const has = S.loaded && Object.keys(S.courses).length;
+  const step = (i, n, title, text, extra = "") => `<li class="card lift enter" style="--i:${i}"><span class="wl-n">${n}</span><h3>${title}</h3><p>${text}</p>${extra}</li>`;
+  return `<section class="welcome" aria-labelledby="wl-h"><div class="wl-hero"><div><div class="kicker enter" style="--i:0">Welcome to Rootwork</div><h1 id="wl-h" class="enter" style="--i:1">Learn only what you're <em>missing</em>.</h1><p class="lead enter" style="--i:2">Pick any topic. Rootwork breaks it into skills, finds out what you already know, and teaches you the rest, one skill at a time.</p><div class="row enter" style="--i:3"><button class="btn primary big" data-action="welcome-done">Start learning →</button></div></div><div class="wl-art">${rootArt()}</div></div>
+<ol class="wl-steps" aria-label="How it works">${step(4, 1, "Find your gaps with a pre-test", "A short pre-test checks every skill in the topic, and a second round follows up wherever an answer needs a closer look.")}${step(5, 2, "Learn only what you're missing", "Lessons, practice and quizzes are written for the skills you don't have yet. The ones you already know are skipped.")}${step(6, 3, "Watch your skills grow", "Every quiz updates each skill on its own, until it reaches Know it.", `<div class="wl-pills"><span class="pill unknown">New to you</span>→<span class="pill shaky">Shaky</span>→${pill(0.9).replace(" · 90%", "")}</div>`)}</ol></section>`;
 }
 function viewRoots(focus) {
   if (!Object.keys(S.courses).length) return `<div class="card empty stack"><div><div class="kicker">Root system</div><h2>Your roots grow as you learn</h2><p class="muted" style="margin:0">Each class you create becomes part of a root. Start one and come back to watch it grow.</p></div><div><a class="btn primary" href="#new">${I.plus}New class</a></div></div>`;
@@ -2456,13 +2651,13 @@ function viewProfile() {
 <div class="row"><button type="submit" class="btn primary">Save</button></div></form>`;
 }
 function courseHero(c, tab) {
-  const tabs = [["stream", "Overview"], ["classwork", "Classwork"], ["skills", "Skill tree"], ["grades", "Grades"]];
+  const tabs = [["stream", "Overview"], ["classwork", "Classwork"], ["skills", "Skill tree"], ["grades", "Grades"], ["settings", I.gear + "Settings"]];
   const total = (c.skills || []).length, known = (c.skills || []).filter(s => status(s.mastery) === "known").length;
   const prog = total ? `<div class="hero-prog"><div class="hp-num">${known}<span> / ${total}</span></div><div class="small muted">skills known</div><div class="bar known"><i style="width:${Math.max(2, Math.round(100 * known / total))}%"></i></div></div>` : "";
   return `<header class="hero" style="--c:${colorOf(c)}"><div><div class="kicker">${esc({ overview: "Overview", working: "Working knowledge", deep: "Deep" }[c.depth] || "Working knowledge")} · ${esc(c.minutes)}-min sessions</div><h1>${esc(c.title)}</h1><p>${esc(c.goal || c.topic)}</p></div>${prog}</header><nav class="tabs" aria-label="Class sections">${tabs.map(([k, l]) => `<a href="#c-${c.id}-${k}" class="${tab === k ? "on" : ""}">${l}</a>`).join("")}</nav>`;
 }
 function viewCourse(c, tab) {
-  const body = tab === "classwork" ? tabClasswork(c) : tab === "skills" ? tabSkills(c) : tab === "grades" ? tabGrades(c) : tabStream(c);
+  const body = tab === "classwork" ? tabClasswork(c) : tab === "skills" ? tabSkills(c) : tab === "grades" ? tabGrades(c) : tab === "settings" ? tabSettings(c) : tabStream(c);
   return `<div style="--c:${colorOf(c)}">${courseHero(c, tab)}${body}</div>`;
 }
 function upNextCard(c) {
@@ -2525,13 +2720,74 @@ function pathCard(c) {
 function tabStream(c) {
   const total = c.skills.length, cnt = k => c.skills.filter(s => status(s.mastery) === k).length, due = dueSkills(c);
   const feed = (c.activity || []).slice().reverse().slice(0, 6);
-  const dk = "del:" + c.id;
   const side = `<aside class="side stack">
 ${c.status === "active" ? `<div class="card pad stack"><h3>Review</h3>${due.length ? `<p class="small muted" style="margin:0">${due.length} skill${due.length > 1 ? "s" : ""} due: ${due.slice(0, 3).map(s => esc(s.title)).join(", ")}${due.length > 3 ? "…" : ""}</p><div><a class="btn" href="#r-${c.id}">Start review</a></div>` : `<p class="small muted" style="margin:0">Nothing due. Skills come back for review on a growing schedule after you learn them.</p>`}</div>` : ""}
 ${total ? `<div class="card pad stack"><h3>Skills</h3><div class="counts"><div><b>${cnt("known")}</b><span>Know it</span></div><div><b>${cnt("shaky")}</b><span>Shaky</span></div><div><b>${cnt("unknown")}</b><span>New to you</span></div><div><b>${cnt("untested")}</b><span>Not tested</span></div></div></div>` : ""}
 <section class="card activity" aria-label="Recent activity"><h3>Recent activity</h3>${feed.length ? feed.map(a => `<div class="act-row"><span>${a.link ? `<a href="#${esc(a.link)}">${esc(a.text)}</a>` : esc(a.text)}</span><span class="when">${fmtDate(a.at)}</span></div>`).join("") : `<div class="small muted">Activity shows up here.</div>`}</section>
-<div>${S.confirm[dk] ? `<div class="confirm"><span class="small">Delete this class and all its work? This can't be undone.</span><button class="btn sm danger solid" data-action="delete" data-cid="${c.id}">Delete</button><button class="btn sm" data-action="cancel-delete" data-cid="${c.id}">Cancel</button></div>` : `<button class="btn ghost sm danger" data-action="ask-delete" data-cid="${c.id}">Delete class</button>`}</div></aside>`;
+<div><a class="btn ghost sm" href="#c-${c.id}-settings">${I.gear}Class settings</a></div></aside>`;
   return `<div class="ov"><div class="stack">${continueCard(c)}${practiceCard(c)}${pathCard(c)}</div>${side}</div>`;
+}
+// Class settings: edit the details, remove skills that haven't been started, or delete the class.
+// Changes reach only lessons and quizzes written afterwards; nothing already done is regraded or rewritten.
+const skillsLocked = c => c.status === "mapping" || (c.status === "pretest" && !!c.pretest.rounds[0] && !c.pretest.done);
+function tabSettings(c) {
+  const k = "set:" + c.id, d = f => draft(k, f, f === "minutes" ? String(c.minutes) : c[f] ?? "");
+  const mins = [...new Set([10, 20, 30, 45, 60, Number(c.minutes) || 20])].sort((a, b) => a - b);
+  const details = `<form class="card pad stack" data-form="${k}" aria-labelledby="st-h"><div><h2 id="st-h">Class details</h2><p class="small muted" style="margin:4px 0 0">Changes apply to lessons and quizzes written from now on. Anything you've already done stays as it is.</p></div>
+<label class="field" for="st-title">Title<input type="text" id="st-title" data-f="${k}|title" value="${esc(d("title"))}" autocomplete="off"></label>
+<div class="topic-note">Topic: ${esc(c.topic)}. The topic stays fixed, since the skill map was built from it.</div>
+<label class="field" for="st-goal">Why are you learning it? <span class="hint">A goal changes what gets taught: "to follow Fed coverage" and "to pass an exam" make different lessons.</span><textarea id="st-goal" data-f="${k}|goal" rows="2">${esc(d("goal"))}</textarea></label>
+<fieldset style="border:0;padding:0;margin:0" class="stack"><legend style="font-weight:600;font-size:14px;margin-bottom:6px">How deep?</legend><div class="seg">${Object.entries(DEPTHS).map(([key, v]) => `<label for="st-depth-${key}"><input type="radio" name="st-depth" id="st-depth-${key}" value="${key}" data-f="${k}|depth" ${d("depth") === key ? "checked" : ""}><span><b>${esc(v.label)}</b><span class="small muted">${esc(v.hint)}</span></span></label>`).join("")}</div></fieldset>
+<label class="field" for="st-min">Time per study session<select id="st-min" data-f="${k}|minutes">${mins.map(m => `<option value="${m}" ${String(d("minutes")) === String(m) ? "selected" : ""}>${m} minutes</option>`).join("")}</select></label>
+${errBox(k)}<div class="row"><button type="submit" class="btn primary">Save changes</button></div></form>`;
+  return `<div class="settings stack">${details}${settingsSkills(c)}${settingsDelete(c)}</div>`;
+}
+function settingsSkills(c) {
+  const head = `<div><h2>Check your skills</h2><p class="small muted" style="margin:4px 0 0">Remove skills you don't need for your goal. Only skills you haven't started can be removed. Past scores and grades stay as they are.</p></div>`;
+  if (c.status === "mapping" || !c.skills.length) return `<section class="card pad stack">${head}<p class="muted" style="margin:0">The skill map isn't built yet.</p></section>`;
+  if (skillsLocked(c)) return `<section class="card pad stack">${head}<p style="margin:0">You're partway through the pre-test, so the skill list is set until you finish it.</p></section>`;
+  const out = new Set((S.setRemove || {})[c.id] || []), n = c.skills.filter(s => out.has(s.id)).length;
+  let h = `<section class="card pad stack map-review" aria-label="Check your skills">${head}`;
+  for (const u of c.units) {
+    const sks = c.skills.filter(s => s.unit === u.id); if (!sks.length) continue;
+    h += `<div class="mr-unit">${esc(u.title)}</div><ul class="mr-list">${sks.map(s => {
+      const off = out.has(s.id), started = !!s.moduleId;
+      const ctl = started ? `<span class="pill">Started</span>` : `<button class="btn sm${off ? "" : " ghost"}" data-action="set-toggle" data-cid="${c.id}" data-skill="${s.id}" aria-pressed="${off}" aria-label="${off ? "Keep" : "Remove"} ${esc(s.title)}">${off ? "Undo" : "Remove"}</button>`;
+      return `<li class="mr-row${off ? " off" : ""}"><div class="grow"><div class="mr-t">${esc(s.title)}</div><div class="small muted">${esc(s.summary)}</div></div>${ctl}</li>`;
+    }).join("")}</ul>`;
+  }
+  const all = n === c.skills.length;
+  return h + `<div class="row"><button class="btn primary" data-action="set-remove" data-cid="${c.id}" ${!n || all ? "disabled" : ""}>${n ? `Remove ${n} skill${n > 1 ? "s" : ""}` : "Remove skills"}</button>${all ? `<span class="small muted">At least one skill has to stay.</span>` : n ? `<span class="small muted">Your path, lessons and quizzes will leave ${n > 1 ? "them" : "it"} out.</span>` : ""}</div></section>`;
+}
+function settingsDelete(c) {
+  const dk = "del:" + c.id;
+  return `<section class="card pad stack danger-zone"><div><h2>Delete this class</h2><p class="small muted" style="margin:4px 0 0">Deletes the class, its lessons and all your work in it.</p></div><div>${S.confirm[dk] ? `<div class="confirm"><span class="small">Delete "${esc(c.title)}" and all its work? This can't be undone.</span><button class="btn sm danger solid" data-action="delete" data-cid="${c.id}">Delete</button><button class="btn sm" data-action="cancel-delete" data-cid="${c.id}">Cancel</button></div>` : `<button class="btn danger" data-action="ask-delete" data-cid="${c.id}">Delete class</button>`}</div></section>`;
+}
+const andList = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+async function saveSettings(cid) {
+  const c0 = S.courses[cid]; if (!c0) return;
+  const k = "set:" + cid;
+  const title = String(draft(k, "title", c0.title)).trim(), goal = String(draft(k, "goal", c0.goal || "")).trim();
+  const dp = draft(k, "depth", c0.depth), depth = DEPTHS[dp] ? dp : c0.depth, minutes = Number(draft(k, "minutes", c0.minutes)) || Number(c0.minutes);
+  if (!title) { S.errors[k] = "Give the class a title."; render(); return; }
+  const changed = [title !== c0.title && "title", goal !== (c0.goal || "") && "goal", depth !== c0.depth && "depth", minutes !== Number(c0.minutes) && "session length"].filter(Boolean);
+  clearDraft(k); delete S.errors[k];
+  if (!changed.length) { toast("No changes to save."); return; }
+  await mutateCourse(cid, c => { c.title = title; c.goal = goal; c.depth = depth; c.minutes = minutes; act(c, `You changed the class ${andList(changed)}`, `c-${cid}-settings`); });
+  toast("Saved. Lessons and quizzes written from now on will use this.");
+}
+async function removeFromSettings(cid) {
+  const c0 = S.courses[cid]; if (!c0 || skillsLocked(c0)) return;
+  const out = new Set(((S.setRemove || {})[cid] || []).filter(id => { const s = skillById(c0, id); return s && !s.moduleId; }));
+  if (!out.size || c0.skills.every(s => out.has(s.id))) return; // at least one skill stays
+  let removed = [];
+  await mutateCourse(cid, c => {
+    removed = removeSkills(c, out);
+    act(c, `You removed ${removed.length} skill${removed.length > 1 ? "s" : ""}: ${removed.map(s => s.title).join(", ")}`, `c-${cid}-skills`);
+    if (c.status === "active") checkComplete(c);
+  });
+  delete S.setRemove[cid];
+  toast(`Removed ${andList(removed.map(s => `"${s.title}"`))}.`);
 }
 function moduleState(c, s) {
   const m = s.moduleId && (S.modules[c.id] || {})[s.moduleId];
@@ -2659,7 +2915,7 @@ function skillDetail(c, s, locked) {
   if (c.status === "pretest") action = `<a class="btn primary" href="#p-${c.id}">Take the pre-test</a>`;
   else if (s.moduleId) action = `<a class="btn primary" href="#m-${c.id}-${s.moduleId}-lesson">Open module</a>`;
   else action = busyBox(mod) || `<button class="btn ${known ? "" : "primary"}" data-action="module" data-cid="${c.id}" data-skill="${s.id}" ${!S.sample ? "disabled" : ""}>${known ? "Study anyway" : lk ? "Study it now anyway" : "Generate module"}</button>`;
-  return `<section class="card pad stack skilldetail" aria-label="Selected skill"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="small muted">${esc(unit ? unit.title : "")}</div><h3 style="font-size:22px">${esc(s.title)}</h3></div><div class="row" style="gap:6px">${confirmPill(s)}${lk ? `<span class="pill">Locked</span>` : pill(s.mastery)}</div></div>${bar(s.mastery)}<p style="margin:0">${esc(s.summary)}</p>
+  return `<section class="card pad stack skilldetail" aria-label="Selected skill"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="small muted">${esc(unit ? unit.title : "")}</div><h3 style="font-size:22px">${esc(s.title)}</h3></div><div class="row" style="gap:6px">${confirmPill(s)}${lk ? `<span class="pill">Locked</span>` : pill(s.mastery, c.id + ":" + s.id, 200)}</div></div>${bar(s.mastery)}<p style="margin:0">${esc(s.summary)}</p>
 ${lk ? `<p class="small muted" style="margin:0">Unlocks when you finish these or they reach 60%: ${(s.prereqs || []).filter(p => !prereqMet(c, p)).map(p => esc(byId[p]?.title || p)).join(", ")}.</p>` : ""}
 <div class="row small muted" style="gap:20px">${(s.prereqs || []).length ? `<span>Builds on: ${s.prereqs.map(p => esc(byId[p]?.title || p)).join(", ")}</span>` : `<span>A foundation skill</span>`}${unlocks.length ? `<span>Leads to: ${unlocks.map(x => esc(x.title)).join(", ")}</span>` : ""}${s.nextReview ? `<span>${relDue(s.nextReview)}</span>` : ""}</div>
 ${s.gaps && s.gaps.length && !known ? `<div><div class="small" style="font-weight:600">Gaps from your answers</div><ul class="gaps">${s.gaps.slice(0, 4).map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""}
@@ -2670,7 +2926,7 @@ function skillList(c) {
   let h = "";
   for (const u of c.units) {
     const sks = c.skills.filter(s => s.unit === u.id); if (!sks.length) continue;
-    h += `<section class="unit"><div class="unit-head"><h2>${esc(u.title)}</h2></div><div class="card" style="padding:0 16px">${sks.map(s => `<div class="skill"><div><div class="t">${esc(s.title)}</div><div class="small muted">${esc(s.summary)}</div>${s.prereqs && s.prereqs.length ? `<div class="small muted" style="margin-top:4px">Builds on: ${s.prereqs.map(p => esc(byId[p] ? byId[p].title : p)).join(", ")}</div>` : ""}${s.gaps && s.gaps.length && status(s.mastery) !== "known" ? `<ul class="gaps">${s.gaps.slice(0, 3).map(g => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}</div><div class="meta">${confirmPill(s)}${pill(s.mastery)}${bar(s.mastery)}${s.nextReview ? `<span class="small muted">${relDue(s.nextReview)}</span>` : ""}</div></div>`).join("")}</div></section>`;
+    h += `<section class="unit"><div class="unit-head"><h2>${esc(u.title)}</h2></div><div class="card" style="padding:0 16px">${sks.map(s => `<div class="skill"><div><div class="t">${esc(s.title)}</div><div class="small muted">${esc(s.summary)}</div>${s.prereqs && s.prereqs.length ? `<div class="small muted" style="margin-top:4px">Builds on: ${s.prereqs.map(p => esc(byId[p] ? byId[p].title : p)).join(", ")}</div>` : ""}${s.gaps && s.gaps.length && status(s.mastery) !== "known" ? `<ul class="gaps">${s.gaps.slice(0, 3).map(g => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}</div><div class="meta">${confirmPill(s)}${pill(s.mastery, c.id + ":" + s.id, 200)}${bar(s.mastery)}${s.nextReview ? `<span class="small muted">${relDue(s.nextReview)}</span>` : ""}</div></div>`).join("")}</div></section>`;
   }
   return h;
 }
@@ -2796,7 +3052,7 @@ function preIntroCard(c) {
 // After the pre-test: each skill rises in with its status color, then the first lesson to start.
 function resultsHtml(c) {
   const id = "res:" + c.id, known = c.skills.filter(s => status(s.mastery) === "known").length, step = 90;
-  const rows = c.skills.map((s, i) => { const a = rise(id, i * step); return `<li class="res-row ${a.cls}"${a.style}><span class="res-dot ${status(s.mastery)}" aria-hidden="true"></span><span class="res-t">${esc(s.title)}</span>${confirmPill(s)}${pill(s.mastery)}</li>`; }).join("");
+  const rows = c.skills.map((s, i) => { const a = rise(id, i * step); return `<li class="res-row ${a.cls}"${a.style}><span class="res-dot ${status(s.mastery)}" aria-hidden="true"></span><span class="res-t">${esc(s.title)}</span>${confirmPill(s)}${pill(s.mastery, c.id + ":" + s.id, i * step + 380)}</li>`; }).join("");
   const last = rise(id, c.skills.length * step + 150);
   return `<section class="card pad stack"><div><div class="kicker">Your results</div><h2 style="font-size:24px">You already know ${known} of ${c.skills.length} skills</h2></div><ul class="res-list">${rows}</ul></section><div class="${last.cls}"${last.style}>${upNextCard(c)}</div>`;
 }
@@ -2821,19 +3077,24 @@ async function confirmMap(cid) {
   const out = new Set((S.mapRemove || {})[cid] || []);
   if (c0.skills.every(s => out.has(s.id))) return; // at least one skill stays
   await mutateCourse(cid, c => {
-    const byId = Object.fromEntries(c.skills.map(s => [s.id, s]));
-    // A kept skill that built on a removed one builds on that skill's own prerequisites instead.
-    const lift = (ids, seen = new Set()) => ids.flatMap(p => { if (seen.has(p)) return []; seen.add(p); return out.has(p) ? lift((byId[p] && byId[p].prereqs) || [], seen) : [p]; });
-    const removed = c.skills.filter(s => out.has(s.id));
-    c.skills = c.skills.filter(s => !out.has(s.id));
-    c.skills.forEach(s => { s.prereqs = [...new Set(lift(s.prereqs || []))]; });
-    c.units = c.units.filter(u => c.skills.some(s => s.unit === u.id));
-    if (removed.length) c.removedSkills = removed.map(s => ({ id: s.id, title: s.title, summary: s.summary }));
+    const removed = removeSkills(c, out);
     c.mapReviewed = true;
     act(c, removed.length ? `You removed ${removed.length} skill${removed.length > 1 ? "s" : ""} you don't need: ${removed.map(s => s.title).join(", ")}` : `You kept all ${c.skills.length} skills`, `c-${cid}-skills`);
   });
   if (S.mapRemove) delete S.mapRemove[cid];
   startPretest(cid);
+}
+// Takes the given skills out of a class (the map review, or class settings). A kept skill that built on a removed one
+// builds on that skill's own prerequisites instead, units left empty go, and the removed skills are listed on the class.
+function removeSkills(c, out) {
+  const byId = Object.fromEntries(c.skills.map(s => [s.id, s]));
+  const lift = (ids, seen = new Set()) => ids.flatMap(p => { if (seen.has(p)) return []; seen.add(p); return out.has(p) ? lift((byId[p] && byId[p].prereqs) || [], seen) : [p]; });
+  const removed = c.skills.filter(s => out.has(s.id));
+  c.skills = c.skills.filter(s => !out.has(s.id));
+  c.skills.forEach(s => { s.prereqs = [...new Set(lift(s.prereqs || []))]; });
+  c.units = c.units.filter(u => c.skills.some(s => s.unit === u.id));
+  if (removed.length) c.removedSkills = [...(c.removedSkills || []), ...removed.map(s => ({ id: s.id, title: s.title, summary: s.summary }))];
+  return removed;
 }
 // Shows the pre-test intro and writes round 1 in the background while it's read.
 function startPretest(cid) {
@@ -2946,7 +3207,7 @@ ${mnav(stepNo, "", `<a class="btn primary" href="${href("assignment")}">Next: As
 ${!(m.lesson.terms || []).length ? `<div class="card pad row" style="justify-content:space-between"><span class="small muted">This lesson was written before the textbook style. Rewrite it with key terms, definitions and labeled examples?</span>${busyBox("rw:" + mid) || `<button class="btn sm" data-action="rewrite-lesson" data-cid="${c.id}" data-mid="${mid}" ${!S.sample ? "disabled" : ""}>Rewrite lesson</button>`}${errBox("rw:" + mid)}</div>` : ""}<section class="card pad stack" aria-label="Ask about this lesson"><h3 style="font-size:17px">Ask about this lesson</h3>${(m.qa || []).map(x => `<div class="qa"><div class="who">You asked</div><div>${esc(x.q)}</div><div class="who" style="margin-top:8px">Claude</div><div class="prose">${md(x.a)}</div></div>`).join("")}${S.busy[qk] ? `<div class="qa"><div class="who">Claude</div><div class="stream" data-stream="${esc(qk)}">${esc(S.busy[qk].text)}</div></div>${busyBox(qk)}` : `<label class="field" for="qa-${mid}"><span class="hint">Anything confusing, a "why", or "give me another example".</span><textarea id="qa-${mid}" data-f="${esc(qk)}|q" rows="2">${esc(draft(qk, "q"))}</textarea></label><div><button class="btn" data-action="ask" data-cid="${c.id}" data-mid="${mid}" ${!S.sample ? "disabled" : ""}>Ask</button></div>`}${errBox(qk)}</section>
 <details class="card pad" ${(m.flags || []).length || S.busy[fk] ? "open" : ""}><summary style="cursor:pointer;font-weight:600">Something here look wrong?</summary><div class="stack" style="margin-top:12px">${(m.flags || []).map(f => `<div class="qa"><div class="who">You flagged</div><div>${esc(f.note)}</div><div class="who" style="margin-top:8px">Claude's check · <span class="pill ${f.verdict === "error" ? "unknown" : f.verdict === "correct" ? "known" : "shaky"}">${f.verdict === "error" ? "Lesson was wrong" : f.verdict === "correct" ? "Lesson holds up" : "Unclear"}</span></div><div class="prose">${md(f.explanation)}</div></div>`).join("")}${busyBox(fk) || `<label class="field" for="fl-${mid}"><span class="hint">Describe what seems off. Claude rechecks it, and any correction is pinned to the top of the lesson.</span><textarea id="fl-${mid}" data-f="${esc(fk)}|note" rows="2">${esc(draft(fk, "note"))}</textarea></label><div><button class="btn" data-action="flag" data-cid="${c.id}" data-mid="${mid}" ${!S.sample ? "disabled" : ""}>Check it</button></div>`}${errBox(fk)}</div></details>`;
   }
-  const work = `<aside class="card work"><h3>Your work</h3><div class="stack" style="gap:6px">${pill(sk.mastery)}${bar(sk.mastery)}</div><div class="line"><span>Assignment</span><b>${a ? a.pct + "%" : "Not turned in"}</b></div><div class="line"><span>Quiz</span><b>${q ? q.pct + "%" : "Not taken"}</b></div>${m.quiz.attempts > 1 ? `<div class="line"><span>Quiz attempts</span><b>${m.quiz.attempts}</b></div>` : ""}<a class="btn" href="#c-${c.id}-classwork">${I.back}Classwork</a></aside>`;
+  const work = `<aside class="card work"><h3>Your work</h3><div class="stack" style="gap:6px;align-items:flex-start">${pill(sk.mastery, c.id + ":" + sk.id, 250)}<div class="bar ${status(sk.mastery)}" style="align-self:stretch"><i style="width:${sk.mastery == null ? 0 : Math.max(3, pct(sk.mastery))}%"></i></div></div><div class="line"><span>Assignment</span><b>${a ? a.pct + "%" : "Not turned in"}</b></div><div class="line"><span>Quiz</span><b>${q ? q.pct + "%" : "Not taken"}</b></div>${m.quiz.attempts > 1 ? `<div class="line"><span>Quiz attempts</span><b>${m.quiz.attempts}</b></div>` : ""}<a class="btn" href="#c-${c.id}-classwork">${I.back}Classwork</a></aside>`;
   const focusBtn = tab === "lesson" ? `<button class="btn ghost sm" data-action="focus" aria-pressed="${!!S.focus}">${S.focus ? "Exit focus" : "Focus mode"}</button>` : "";
   return `<div style="--c:${colorOf(c)}"><header class="hero"><div><a href="#c-${c.id}-classwork" class="small back-link">${I.back}Classwork</a><div class="kicker">${esc(sk.title)} · ${esc(c.title)}</div><h1>${esc(m.title)}</h1></div>${focusBtn}</header><nav class="tabs" aria-label="Module sections">${tabs.map(([k, l]) => `<a href="#m-${c.id}-${mid}-${k}" class="${tab === k ? "on" : ""}">${l}${k === "assignment" && a ? " ✓" : k === "quiz" && q ? " ✓" : ""}</a>`).join("")}</nav><div class="two right"><div class="stack">${body}</div>${work}</div></div>`;
 }
@@ -2972,6 +3233,7 @@ document.addEventListener("submit", e => {
   const f = e.target.dataset.form;
   if (f === "newc") createCourse();
   if (f === "prof") saveProfile();
+  if (f && f.startsWith("set:")) saveSettings(f.slice(4));
 });
 document.addEventListener("click", e => {
   if (S.scn && S.scn.justDragged && e.target.closest(".scene")) return;
@@ -2984,6 +3246,10 @@ document.addEventListener("click", e => {
     case "pre-start": startPretest(cid); break;
     case "map-toggle": { const set = new Set((S.mapRemove ||= {})[cid] || []), id = b.dataset.skill; set.has(id) ? set.delete(id) : set.add(id); S.mapRemove[cid] = [...set]; render(); break; }
     case "map-confirm": confirmMap(cid); break;
+    case "set-toggle": { const set = new Set((S.setRemove ||= {})[cid] || []), id = b.dataset.skill; set.has(id) ? set.delete(id) : set.add(id); S.setRemove[cid] = [...set]; render(); break; }
+    case "set-remove": removeFromSettings(cid); break;
+    case "rail-pin": S.railPin = !S.railPin; try { localStorage.setItem("rw-rail-pin", S.railPin ? "1" : "0"); } catch {} render(); break;
+    case "welcome-done": markWelcomed(); S.enterAt = null; go(S.loaded && Object.keys(S.courses).length ? "" : "new"); break;
     case "pre-begin": {
       (S.preBegun ||= {})[cid] = true; render();
       const c = S.courses[cid];

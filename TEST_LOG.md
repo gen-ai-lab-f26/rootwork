@@ -57,7 +57,9 @@ Log as you go. A check you ran beats a check you planned. Never invent a result,
 - **"To confirm" depends on the writer.** The next quiz's prompt asks for a multiple-choice question on each to-confirm skill. If the writer leaves it out, code notices, and the skill stays to confirm for the following quiz. The review quiz and "Try a similar question" don't ask for one.
 - **No shared post-test or baseline study (cut for Dec 8).** There's no fixed post-test per topic, no shared skill map or round 1, and no way for a plain-AI-chat group to take the same test. So I can't measure pre-test to post-test gain yet, and my core claim is still untested.
 - **Runs only on my laptop.** The server listens only on 127.0.0.1, so testers use my laptop. There's no access code and no spending cap in the app, so it must stay local until I add one.
-- **Removing skills can't be undone once the pre-test starts.** The removed skills are saved on the class (`removedSkills`), but there's no way to add them back yet.
+- **Removed skills can't be added back.** You can remove skills before the pre-test and later in class settings, but not halfway through the pre-test, and not once you've started a skill's lesson. The removed skills are saved on the class (`removedSkills`), but there's no way to add them back yet.
+- **Settings only reach what's written next.** A new goal, depth or session length changes lessons and quizzes written after it. Lessons already written stay as they were, and the skill map isn't rebuilt, so a much narrower goal can still leave skills you'd want to remove by hand.
+- **Some choices live in one browser.** Whether the welcome page has been seen and whether the side menu is pinned are saved in the browser, not with the learner's classes.
 - **Older classes keep their held answers.** Answers that were held for a check before this change, and never confirmed, now count as "Not counted". They stay out of mastery and aren't regraded.
 - **Some out-of-scope buttons still show inside a class**: Ask about this lesson, flagging a lesson, "Try a similar question" and "Recheck this grade". They work and they call the model, which adds cost outside the core loop. I only hid the Practice, Roots and About me menu items; their pages still open if you type the address.
 - **Lessons don't work in mock mode.** Mock mode only covers the skill map, the pre-test and grading, including the second grading. To check lessons, my click-throughs stub the model's reply in the browser.
@@ -65,11 +67,9 @@ Log as you go. A check you ran beats a check you planned. Never invent a result,
 
 ## 6. Next steps
 
-Ideas from Tester 1 (section 3) that I haven't built:
+Ideas from Tester 1 (section 3) that I haven't built. Two of his other ideas, class settings and a collapsible side menu, are built in Step 5.
 
 - **Choosing your own path.** He wanted to pick which skills to learn, not follow a set order. The skill map review is a first step, since you can drop skills, but you can't reorder them or jump ahead.
-- **Class settings.** A place to edit the goal or delete the class. Delete already exists at the bottom of the Overview, but he didn't find it, so it belongs with the settings.
-- **A collapsible side menu.** That would give more room to read. Focus mode hides the menu on lessons, but nowhere else.
 - **A floating score.** He wanted a score that stays visible while scrolling through graded questions.
 - **Writing the pre-test along with the class.** Round 1 is already written in the background while the intro is read, but the skill map review now sits between the two.
 
@@ -241,3 +241,85 @@ It then goes straight to the pre-test intro. Classes that already started the pr
   - The page text never contained "teacher".
 
 **One real call** (Dec 7, `npm run regrade -- scripts/regrade/bird-migration-p1q2.json 1 --checker`): Gemini 3.1 Pro (`google/gemini-3.1-pro-preview`) graded the check 3 answer at 1 and said it was sure. It used 748 tokens in and 2,963 out, cost $0.0371, and took 40 seconds. The usage log line read `role: "checker"`, `task: "grade2"`. Opus had given the same answer 1, 1, 1 in check 3, and 0.67 once in class.
+
+### Step 5, Dec 7: a polish pass for the demo
+
+Front end only (`web/index.html`). No prompt, grading rule, scoring, mastery math or `upNext` logic changed. What's saved changes in three places only: the class settings fields, removing skills from settings, and deleting a class, which already existed.
+
+**Collapsible side menu.**
+- At rest it's a slim 72px rail with icons and class letters.
+- It widens to full width over the page when you hover (after a short pause, so a passing pointer doesn't flick it open) or tab into it.
+- A pin button at the bottom keeps it open in its own column. The choice is remembered in this browser.
+- It's still hidden on small screens and in lesson focus mode.
+
+**Class settings** (a Settings tab on every class, and a "Class settings" link on the Overview).
+- **Class details:** edit the title, goal, depth and minutes per session. Saving changes only those four fields and writes one activity line. The topic stays fixed, since the skill map was built from it.
+  - No prompt changed. `courseBlock` already sends the goal, depth and minutes with every prompt, and it uses the topic, not the title. So the change reaches only lessons and quizzes written afterwards.
+- **Check your skills:** remove skills you haven't started. Removal is blocked while a pre-test is halfway done, since round 2 is built from round 1's skills.
+  - The removal re-links prerequisites the same way the map review does. Both now share one function, `removeSkills`.
+  - Past scores, grades and the pre-test are left as they are.
+  - If the removed skills were the only ones not yet at Know it, the class is marked complete by the existing `checkComplete` rule.
+- **Delete this class:** the delete moved here from the bottom of the Overview, where Tester 1 didn't find it. It still asks for a confirmation.
+
+**Home.**
+- A time-of-day greeting.
+- A "Continue where you left off" card for the next step in the class I worked on most recently, with the other next steps listed under it.
+- Class cards with a progress ring that fills to the share of skills at Know it.
+- A small root drawing that draws itself in. It replaces the old spinning rings.
+- The sections rise in one after another.
+
+**Welcome page.** On a first visit, Home shows a welcome page instead:
+- a headline, "Learn only what you're missing"
+- a root that grows down, branches and gets green and amber skill buds
+- three steps: find your gaps with a pre-test, learn only what you're missing, watch your skills grow
+- a "Start learning" button. It marks the page as seen and opens New class, or Home if there are classes already.
+
+A new footer link, "How Rootwork works", reopens it.
+
+**Micro-animations:**
+- Buttons press in slightly.
+- Cards lift on hover.
+- Mastery bars fill and status pills pop in when a page opens.
+- Every "Know it" pill now carries a small sprout, which grows when a skill has just reached Know it (after a pre-test or a quiz), but not on a reload.
+
+The page redraws itself often, so these animations are timed from when the page opened. A redraw continues them instead of replaying them. Every new animation and transition sits inside `prefers-reduced-motion: no-preference`, so with reduced motion everything simply appears.
+
+**A bug I made and caught:** I first named the big button size `.lg`, which was already the class for the skill tree's legend dots. The welcome button collapsed to a 54 × 26 px dot with its text spilling out. I renamed it `.btn.big`.
+
+**Automated checks** (`npm run check`, Dec 7): the TypeScript check passed, and all 39 tests passed with 0 failures. No new tests: everything in this step is in `web/index.html`, which the tests can't import yet.
+
+**Mock click-through** (Dec 7, a script driving headless Chrome at 1280 px wide in mock mode; scripted, not a tester). All 62 checks passed, with no browser errors. It covered:
+- **Welcome:**
+  - A fresh browser got the welcome page with no menu and no footer.
+  - "Start learning" opened New class.
+  - After a real reload, Home showed instead.
+  - The footer link reopened the welcome page.
+  - A redraw continued the root animation instead of restarting it.
+- **Side menu:**
+  - It was 72 px at rest, still 72 px 80 ms into a hover, and 260 px after the pause, with the page not moving.
+  - It collapsed when the pointer left, and keyboard focus opened it the same way.
+  - Pinned, the page moved over to 260 px, and the pin survived a reload.
+  - At 800 px wide the menu was hidden.
+- **Sprouts:**
+  - After a pre-test with 4 of 8 skills at Know it, exactly those 4 pills grew a sprout.
+  - After a reload, the 4 sprouts were there but none grew.
+- **Home:**
+  - The greeting read "Good evening".
+  - The continue card showed the class's in-progress lesson and linked to it.
+  - The ring was set to 50% (4 of 8).
+  - The sections were staggered, a redraw didn't replay them, and the continue card lifted on hover.
+- **Settings:**
+  - The form started with the class's values. Saving a new title, goal, depth and minutes changed those four fields and nothing else in the saved class.
+  - Saving again with no changes said so.
+  - The skill with a lesson showed "Started" and had no Remove button.
+  - Removing a prerequisite (Simple vs. compound interest) and another skill:
+    - Future value, which built on the prerequisite, now builds on its prerequisite, Why money has time value.
+    - The pre-test, grades, every kept skill's mastery and the written lesson were unchanged.
+  - In a second class, removal was blocked halfway through the pre-test.
+  - Delete asked first, Cancel kept the class, and confirming deleted it and left the first class alone.
+- **Reduced motion:** with reduced motion turned on, Home, the skill list and the welcome page ran no animations at all, and the menu opened without sliding.
+
+**What I didn't check:**
+- I only looked at this in Chrome, in mock mode, on my laptop. I didn't check Safari or Firefox, a touch screen, or a screen reader.
+- The screenshots are in mock mode, so the class is the mock's sample topic.
+
